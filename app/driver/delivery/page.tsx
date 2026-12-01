@@ -2084,7 +2084,6 @@ export default function ConfirmDeliveryPage() {
           contract={previewContract}
           isConfirmed={isContractPreviewConfirmed}
           onConfirmedChange={setIsContractPreviewConfirmed}
-          badgeText={`Contract #${contractNum} • Pre-Handover PDF`}
           confirmLabel="I reviewed the PDF contract and confirm all handover information is correct"
           confirmHint="أؤكد مراجعة عقد الإيجار PDF مع العميل وتأكيد صحة جميع البيانات والمبالغ والتوقيع قبل التسليم"
           hideClientContact={true}

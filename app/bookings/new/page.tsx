@@ -3639,11 +3639,6 @@ function NewRentalAdminPageContent() {
         contract={previewContract}
         isConfirmed={isContractPreviewConfirmed}
         onConfirmedChange={setIsContractPreviewConfirmed}
-        badgeText={
-          editingContract?.contractNumber
-            ? `Contract #${editingContract.contractNumber} • Preview`
-            : "Draft PDF Preview • Not Created Yet"
-        }
         hideClientContact={true}
       />
     );
