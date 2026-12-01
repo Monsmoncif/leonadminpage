@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { ExecutiveCarIcon } from "@/components/icons/ExecutiveCarIcon";
 import StatusBadge from "@/components/ui/StatusBadge";
+import { HandoverGmailButton } from "@/components/ui/HandoverGmailButton";
 import { useToast } from "@/components/providers/ToastProvider";
 import { formatDateWords } from "@/lib/date-utils";
 
@@ -93,6 +94,8 @@ export default function DriverContractDetailsPage({ params }: { params: Promise<
   const isHandedOver = Boolean(
     contractDetails.deliveryStatus === "Delivered" ||
     contractDetails.status === "Completed" ||
+    contractDetails.deliveryStatus === "Returned" ||
+    Boolean(contractDetails.deliveredAt || contractDetails.handoverCompletedAt) ||
     (contractDetails.status === "Active" && contractDetails.contractNumber)
   );
 
@@ -307,6 +310,22 @@ export default function DriverContractDetailsPage({ params }: { params: Promise<
                 <span>Process Return (استرجاع السيارة)</span>
               </button>
             )}
+            <HandoverGmailButton
+              contract={contractDetails}
+              variant="pill"
+              isDriver={true}
+              onSent={(update) => {
+                setContractDetails((prev: any) =>
+                  prev
+                    ? {
+                        ...prev,
+                        handoverEmailSent: update.handoverEmailSent,
+                        handoverEmailSentAt: update.handoverEmailSentAt || prev.handoverEmailSentAt,
+                      }
+                    : prev
+                );
+              }}
+            />
             <button
               onClick={() => window.open(`/bookings/${contractDetails._id}/print`, "_blank")}
               className="flex items-center justify-center gap-1.5 sm:gap-2 bg-brand text-white text-xs sm:text-sm font-bold px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl transition-all shadow-md hover:shadow-lg hover:bg-brand-dark cursor-pointer"

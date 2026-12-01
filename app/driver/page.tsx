@@ -34,6 +34,8 @@ import {
 import { sparklineData } from "@/data/mock";
 import ConfirmDeliveryModal from "@/components/modals/ConfirmDeliveryModal";
 import TablePagination from "@/components/ui/TablePagination";
+import { HandoverGmailButton, HandoverGmailSentUpdate } from "@/components/ui/HandoverGmailButton";
+import { invalidateClientCache } from "@/lib/client-cache";
 
 const getInitials = (name: string) => {
   if (!name) return "CL";
@@ -248,6 +250,24 @@ export default function DriverDashboard() {
   useEffect(() => {
     fetchDashboardData();
   }, [session]);
+
+  const handleDriverEmailSent = (update: HandoverGmailSentUpdate) => {
+    const applyPatch = (list: any[]) =>
+      list.map((c) =>
+        String(c._id || c.id) === update.contractId
+          ? {
+              ...c,
+              handoverEmailSent: update.handoverEmailSent,
+              handoverEmailSentAt: update.handoverEmailSentAt || c.handoverEmailSentAt,
+            }
+          : c
+      );
+    setPendingTasks(applyPatch);
+    setWithClientContracts(applyPatch);
+    setHistoryContracts(applyPatch);
+    invalidateClientCache("contracts");
+    fetchDashboardData();
+  };
 
   const handleConfirmDelivery = async (data: { 
     checkoutTime: string; 
@@ -1134,6 +1154,14 @@ export default function DriverDashboard() {
                               <ArrowLeftRight size={15} />
                               <span>Process Return (استرجاع السيارة)</span>
                             </button>
+                            <HandoverGmailButton
+                              contract={contract}
+                              variant="icon"
+                              isDriver={true}
+                              onSent={handleDriverEmailSent}
+                              iconSize={16}
+                              className="p-2.5 sm:p-2.5 rounded-xl border border-border/80 hover:border-red-200 shadow-2xs"
+                            />
                             <button
                               type="button"
                               onClick={(e) => {
@@ -1346,6 +1374,12 @@ export default function DriverDashboard() {
                                 </button>
                               ) : null}
                               <div className="w-px h-3.5 sm:h-4 bg-border mx-0.5" />
+                              <HandoverGmailButton
+                                contract={contract}
+                                variant="icon"
+                                isDriver={true}
+                                onSent={handleDriverEmailSent}
+                              />
                               <button
                                 type="button"
                                 onClick={(e) => {

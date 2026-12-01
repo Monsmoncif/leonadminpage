@@ -11,6 +11,7 @@ import { Log } from "@/models/Log";
 import { sendClientContractNotification } from "@/lib/contract-notifications";
 import { clearPdfCache } from "@/lib/pdf-cache";
 import { clearPdfJobs } from "@/lib/pdf-generator";
+import { canShowHandoverGmailButton } from "@/lib/handover-email";
 
 const inFlightHandoverEmails = new Set<string>();
 
@@ -27,12 +28,7 @@ export async function POST(
     }
 
     const userRole = String((session.user as any)?.role || "").toLowerCase();
-    if (userRole === "driver") {
-      return NextResponse.json(
-        { error: "Only administrators or staff can send handover emails manually." },
-        { status: 403 }
-      );
-    }
+    const isDriverUser = userRole === "driver";
 
     await connectDB();
     const resolvedParams = await params;
@@ -84,14 +80,7 @@ export async function POST(
       );
     }
 
-    const isHandedOver = Boolean(
-      contract.deliveryStatus !== "Pending" &&
-        (contract.deliveryStatus === "Delivered" ||
-          contract.status === "Active" ||
-          contract.deliveredAt)
-    );
-
-    if (!isHandedOver) {
+    if (!canShowHandoverGmailButton(contract)) {
       return NextResponse.json(
         { error: "Contract must be handed over / delivered before sending the handover PDF email." },
         { status: 400 }
@@ -186,12 +175,14 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      message: `Handover contract PDF sent via Gmail to ${sentTo}`,
+      message: isDriverUser
+        ? "Handover contract PDF sent via Gmail to client"
+        : `Handover contract PDF sent via Gmail to ${sentTo}`,
       contractId: contractIdStr,
       contractNumber: contractNum,
       handoverEmailSent: Boolean(updatedContract?.handoverEmailSent ?? true),
       handoverEmailSentAt: sentAt,
-      handoverEmailSentTo: sentTo,
+      handoverEmailSentTo: isDriverUser ? "" : sentTo,
     });
   } catch (error: any) {
     console.error("Send Handover Email Error:", error);

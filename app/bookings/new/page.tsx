@@ -65,6 +65,8 @@ import {
 } from "@/lib/date-utils";
 import VehicleInspectionPhotoCapture, { VEHICLE_ANGLES, EXTRA_PHOTO_PREFIX, getExtraPhotoKeys, compressImage } from "@/components/ui/VehicleInspectionPhotoCapture";
 import { DEFAULT_ADMIN_SIGNATURE } from "@/lib/default-admin-signature";
+import ContractPdfPreview from "@/components/contracts/ContractPdfPreview";
+import { buildPreviewContractData } from "@/lib/contract-preview";
 
 const DELIVERY_STEPS = [
   { id: 1, title: "Car", icon: ExecutiveCarIcon },
@@ -101,7 +103,8 @@ const DRIVER_STEPS = [
   { id: 2, title: "Inspection Photos", icon: Camera },
   { id: 3, title: "Client", icon: User },
   { id: 4, title: "Rental Data", icon: FileText },
-  { id: 5, title: "Review & Create", icon: CheckCircle },
+  { id: 5, title: "Review & Sign", icon: PenTool },
+  { id: 6, title: "PDF Contract", icon: ShieldCheck },
 ];
 
 const PERSONALIZED_STEPS = [
@@ -364,6 +367,7 @@ function NewRentalAdminPageContent() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [signatureData, setSignatureData] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
+  const [isContractPreviewConfirmed, setIsContractPreviewConfirmed] = useState(false);
 
   const getCanvasCoords = (canvas: HTMLCanvasElement, e: React.MouseEvent | React.TouchEvent) => {
     const rect = canvas.getBoundingClientRect();
@@ -661,6 +665,9 @@ function NewRentalAdminPageContent() {
   // Automatically scroll to top whenever the wizard step changes so user always sees the title and stepper
   useEffect(() => {
     scrollToTop();
+    if (currentStep < 6) {
+      setIsContractPreviewConfirmed(false);
+    }
   }, [currentStep]);
 
   const STEPS = contractType === "Shop" 
@@ -1281,6 +1288,15 @@ function NewRentalAdminPageContent() {
           return;
         }
       }
+
+      // Driver: Review & Sign is step 5 — require customer signature before viewing PDF contract
+      if (isDriver && currentStep === 5) {
+        if (!signatureData && !editingContract?.customerSignature) {
+          toast.error("يرجى توقيع العميل أولاً قبل معاينة العقد (Please capture customer signature before viewing the PDF contract).");
+          document.getElementById("customer-signature-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+      }
     }
 
     if (currentStep < totalSteps) {
@@ -1340,6 +1356,14 @@ function NewRentalAdminPageContent() {
           setIsLoading(false);
           return;
         }
+      }
+
+      // Driver contracts require reviewing and confirming the official PDF contract on Step 6
+      if (isDriver && (!isEditMode || currentStep === 6) && !isContractPreviewConfirmed) {
+        toast.error("يرجى مراجعة العقد وتأكيد صحة البيانات أولاً (Please review the PDF contract and confirm all information is correct).");
+        document.getElementById("contract-preview-confirm-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        setIsLoading(false);
+        return;
       }
 
       // Delivery contracts require a driver
@@ -3580,6 +3604,51 @@ function NewRentalAdminPageContent() {
 
   // ===================== DETERMINE WHAT TO RENDER =====================
 
+  const renderDriverContractPreview = () => {
+    const clientObj = clients.find((c) => String(c._id) === String(selectedClient));
+    const vehicleObj = units.find((u) => String(u._id) === String(selectedVehicle));
+    const totalDays = calculateRentalDays(
+      rentalData.startDate,
+      rentalData.endDate,
+      rentalData.checkoutTime,
+      rentalData.checkinTime
+    );
+    const collectionPrice = Number(rentalData.collectionAmount || 0);
+    const calculatedDailyRate =
+      totalDays > 0 ? Math.round((collectionPrice / totalDays) * 100) / 100 : collectionPrice;
+    const extraFees = Number(rentalData.babySeatFee || 0) + Number(rentalData.deliveryFee || 0);
+    const totalAmount = collectionPrice + extraFees;
+
+    const previewContract = buildPreviewContractData({
+      baseContract: editingContract || { contractType },
+      vehicleObj,
+      clientObj,
+      rentalData,
+      additionalDriver,
+      inspectionPhotos,
+      customerSignature: signatureData || editingContract?.customerSignature || null,
+      adminSignature: adminSignatureData || DEFAULT_ADMIN_SIGNATURE,
+      driverId: resolvedDriverId || currentUserId,
+      redactContactForDriver: true,
+      dailyRateOverride: calculatedDailyRate,
+      totalAmountOverride: totalAmount,
+    });
+
+    return (
+      <ContractPdfPreview
+        contract={previewContract}
+        isConfirmed={isContractPreviewConfirmed}
+        onConfirmedChange={setIsContractPreviewConfirmed}
+        badgeText={
+          editingContract?.contractNumber
+            ? `Contract #${editingContract.contractNumber} • Preview`
+            : "Draft PDF Preview • Not Created Yet"
+        }
+        hideClientContact={true}
+      />
+    );
+  };
+
   const renderStepContent = () => {
     if (contractType === "Personalized") {
       // 3 Steps for Personalized: Car (1) → Client (2) → Dates (3)
@@ -3603,13 +3672,14 @@ function NewRentalAdminPageContent() {
       return null;
     }
 
-    // Driver: Car (1) → Inspection Photos (2) → Client (3) → Rental Data (4) → Review & Create (5)
+    // Driver: Car (1) → Inspection Photos (2) → Client (3) → Rental Data (4) → Review & Sign (5) → PDF Contract (6)
     if (isDriver) {
       if (currentStep === 1) return renderVehicleSelector();
       if (currentStep === 2) return renderInspectionPhotos();
       if (currentStep === 3) return renderClientSelector();
       if (currentStep === 4) return renderRentalData();
       if (currentStep === 5) return renderReview();
+      if (currentStep === 6) return renderDriverContractPreview();
       return null;
     }
 
@@ -3832,7 +3902,7 @@ function NewRentalAdminPageContent() {
                 onClick={handleNext}
                 className="px-4 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer w-full sm:w-auto"
               >
-                <span>Next Step</span>
+                <span>{isDriver && currentStep === 5 ? "Preview PDF Contract" : "Next Step"}</span>
                 <ArrowRight size={14} />
               </button>
             </div>
@@ -3853,9 +3923,9 @@ function NewRentalAdminPageContent() {
                   <CheckCircle size={15} />
                   <span>
                     {isEditMode 
-                      ? "Save Changes (حفظ التعديلات)" 
+                      ? (isDriver ? "Confirm & Save Changes (تأكيد وحفظ)" : "Save Changes (حفظ التعديلات)")
                       : isDriver
-                        ? "Create Contract"
+                        ? "Confirm & Finish Contract"
                         : (contractType === "Delivery" 
                             ? "Create & Dispatch to Driver" 
                             : contractType === "Personalized"

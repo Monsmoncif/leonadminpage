@@ -53,14 +53,18 @@ import {
 } from "@/lib/date-utils";
 import SelectSecondDriverModal from "@/components/modals/SelectSecondDriverModal";
 import { useToast } from "@/components/providers/ToastProvider";
+import ContractPdfPreview from "@/components/contracts/ContractPdfPreview";
+import { buildPreviewContractData } from "@/lib/contract-preview";
+import { DEFAULT_ADMIN_SIGNATURE } from "@/lib/default-admin-signature";
 
-// EXACT same 5 steps as Admin Create New Booking (Shop Contract)
+// Driver handover flow with pre-finalization official PDF contract confirmation step
 const STEPS = [
   { id: 1, title: "Car", icon: ExecutiveCarIcon },
   { id: 2, title: "Client", icon: User },
   { id: 3, title: "Inspection Photos", icon: Camera },
   { id: 4, title: "Rental Data", icon: FileText },
   { id: 5, title: "Sign & Review", icon: PenTool },
+  { id: 6, title: "PDF Contract", icon: ShieldCheck },
 ];
 
 const formatTimeDisplay = (rawTime?: string): string => {
@@ -229,6 +233,9 @@ export default function ConfirmDeliveryPage() {
   const [signatureData, setSignatureData] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const hasDrawnRef = useRef(false);
+
+  // Step 6: Official PDF Contract Review Confirmation
+  const [isContractPreviewConfirmed, setIsContractPreviewConfirmed] = useState(false);
 
   const totalSteps = STEPS.length;
 
@@ -414,6 +421,12 @@ export default function ConfirmDeliveryPage() {
       }
     }
   }, [signatureData]);
+
+  useEffect(() => {
+    if (currentStep < 6) {
+      setIsContractPreviewConfirmed(false);
+    }
+  }, [currentStep]);
 
   useEffect(() => {
     if (currentStep === 5) {
@@ -650,6 +663,15 @@ export default function ConfirmDeliveryPage() {
       }
     }
 
+    if (currentStep === 5) {
+      if (!signatureData) {
+        setError("Customer signature is required before viewing the PDF contract. (توقيع العميل مطلوب)");
+        toast.error("Customer signature is required before viewing the PDF contract. (توقيع العميل مطلوب)");
+        document.getElementById("delivery-signature-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+    }
+
     if (currentStep < totalSteps) {
       setCurrentStep((prev) => prev + 1);
       scrollToTop();
@@ -686,6 +708,14 @@ export default function ConfirmDeliveryPage() {
     if (!signatureData) {
       setError("Customer signature is required. Please capture customer signature in Step 5.");
       toast.error("Customer signature is required. (توقيع العميل مطلوب)");
+      setCurrentStep(5);
+      return;
+    }
+
+    if (!isContractPreviewConfirmed) {
+      setError("Please review the PDF contract and confirm all information is correct before finishing. (يرجى مراجعة العقد وتأكيد صحة المعلومات)");
+      toast.error("Please confirm the contract details on the PDF preview first.");
+      document.getElementById("contract-preview-confirm-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
 
@@ -796,7 +826,7 @@ export default function ConfirmDeliveryPage() {
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-8 flex items-center justify-between">
-          {[1, 2, 3, 4, 5].map((i) => (
+          {[1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className="flex flex-col items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-gray-200"></div>
               <div className="w-16 h-2 bg-gray-200 rounded-full hidden sm:block"></div>
@@ -858,9 +888,23 @@ export default function ConfirmDeliveryPage() {
   const depositTotal = Number(rentalData.depositAmount || 0);
   const grandTotal = collectionTotal + depositTotal;
 
-  // Selected client object (strictly null when deselected)
+  // Selected client object (strictly null when deselected; merge populated contract client + client list record)
+  const matchedClient = selectedClient
+    ? clients.find((c) => String(c._id) === String(selectedClient))
+    : null;
+  const fallbackContractClient =
+    selectedClient &&
+    contract?.clientId &&
+    typeof contract.clientId === "object" &&
+    String(contract.clientId._id || contract.clientId.id) === String(selectedClient)
+      ? contract.clientId
+      : null;
   const selectedClientObj = selectedClient
-    ? clients.find((c) => String(c._id) === String(selectedClient)) || (typeof clientToEdit === "object" && clientToEdit?._id ? clientToEdit : null)
+    ? fallbackContractClient || matchedClient
+      ? { ...(fallbackContractClient || {}), ...(matchedClient || {}) }
+      : typeof clientToEdit === "object" && clientToEdit?._id
+        ? clientToEdit
+        : null
     : null;
   const secondDriverName = secondDriverClient?.name || additionalDriver.name;
   const secondDriverLicense = secondDriverClient?.licenseNumber || additionalDriver.license;
@@ -1915,7 +1959,7 @@ export default function ConfirmDeliveryPage() {
       )}
 
       {/* Customer Signature Box (Only Hirer Signature Required) */}
-      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-gray-100 shadow-2xs space-y-3">
+      <div id="delivery-signature-box" className="bg-white p-5 sm:p-6 rounded-2xl border border-gray-100 shadow-2xs space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <label className="text-sm font-bold text-text-primary flex items-center gap-1.5">
@@ -1977,6 +2021,78 @@ export default function ConfirmDeliveryPage() {
     </div>
   );
 
+  // ===================== STEP 6: OFFICIAL PDF CONTRACT PREVIEW & CONFIRM =====================
+  const renderContractPreviewStep = () => {
+    if (!contract) return null;
+
+    const dubaiTodayISO = getBusinessTodayISO();
+    const rawStart = contract.rawStartDate || contract.startDate;
+    const contractStartISO = formatDateToInput(rawStart);
+    const isFutureStartDate = contractStartISO > dubaiTodayISO;
+
+    const unitObjForPreview =
+      contract.unitId && typeof contract.unitId === "object"
+        ? {
+            ...contract.unitId,
+            plate: contract.unitId.plate || plateNumber,
+            year: contract.unitId.year || vehicleYear,
+            color: contract.unitId.color || vehicleColor,
+          }
+        : {
+            make: vehicleName,
+            model: "",
+            plate: plateNumber,
+            year: vehicleYear,
+            color: vehicleColor,
+            mileage: contract.unitMileage || rentalData.checkoutMileage || 0,
+          };
+
+    const effectiveDailyRate =
+      Number(rentalData.dailyRate || contract.dailyRate || 0) ||
+      (totalDays > 0 ? Math.round((Number(rentalData.collectionAmount || 0) / totalDays) * 100) / 100 : 0);
+
+    const previewContract = buildPreviewContractData({
+      baseContract: contract,
+      vehicleObj: unitObjForPreview,
+      clientObj: selectedClientObj,
+      rentalData,
+      additionalDriver,
+      inspectionPhotos,
+      customerSignature: signatureData,
+      adminSignature: contract.adminSignature || DEFAULT_ADMIN_SIGNATURE,
+      redactContactForDriver: true,
+      dailyRateOverride: effectiveDailyRate,
+      totalAmountOverride: rawCollectionTotal,
+      checkoutTimeFormatted: formatTimeDisplay(rentalData.checkoutTime),
+    });
+
+    return (
+      <div className="space-y-4">
+        {isFutureStartDate && (
+          <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
+            <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold block">Scheduled Start Date Notice</span>
+              <span>
+                Handover can only be confirmed on the day of start ({formatDateWords(rawStart)}).
+              </span>
+            </div>
+          </div>
+        )}
+
+        <ContractPdfPreview
+          contract={previewContract}
+          isConfirmed={isContractPreviewConfirmed}
+          onConfirmedChange={setIsContractPreviewConfirmed}
+          badgeText={`Contract #${contractNum} • Pre-Handover PDF`}
+          confirmLabel="I reviewed the PDF contract and confirm all handover information is correct"
+          confirmHint="أؤكد مراجعة عقد الإيجار PDF مع العميل وتأكيد صحة جميع البيانات والمبالغ والتوقيع قبل التسليم"
+          hideClientContact={true}
+        />
+      </div>
+    );
+  };
+
   // Render active step content
   const renderStepContent = () => {
     if (currentStep === 1) return renderCarStep();
@@ -1984,6 +2100,7 @@ export default function ConfirmDeliveryPage() {
     if (currentStep === 3) return renderInspectionStep();
     if (currentStep === 4) return renderRentalDataStep();
     if (currentStep === 5) return renderReviewStep();
+    if (currentStep === 6) return renderContractPreviewStep();
     return null;
   };
 
@@ -2106,7 +2223,7 @@ export default function ConfirmDeliveryPage() {
                 onClick={handleNext}
                 className="w-full sm:w-auto px-6 py-3 sm:py-2.5 bg-brand hover:bg-brand-dark text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
               >
-                <span>Next Step</span>
+                <span>{currentStep === 5 ? "Preview PDF Contract" : "Next Step"}</span>
                 <ArrowRight size={16} />
               </button>
             ) : (
@@ -2114,7 +2231,7 @@ export default function ConfirmDeliveryPage() {
                 type="button"
                 onClick={handleConfirmHandover}
                 disabled={isSubmitting}
-                className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-2.5 bg-brand hover:bg-brand-dark text-white rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-md cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-md cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <>
@@ -2124,7 +2241,7 @@ export default function ConfirmDeliveryPage() {
                 ) : (
                   <>
                     <CheckCircle2 size={16} />
-                    <span>Confirm Handover &amp; Activate Contract</span>
+                    <span>Confirm Handover &amp; Finish</span>
                   </>
                 )}
               </button>

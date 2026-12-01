@@ -192,11 +192,13 @@ export async function GET(req: Request) {
     const totalCountPromise = page && limit ? Contract.countDocuments(filter) : Promise.resolve(null);
 
     // Stage 1: Fetch contracts, pagination count, and aggregated stats in parallel
-    const [contracts, countedTotal, statsAgg] = await Promise.all([
+    const [session, contracts, countedTotal, statsAgg] = await Promise.all([
+      getServerSession(authOptions).catch(() => null),
       contractsQuery.lean(),
       totalCountPromise,
       statsPromise,
     ]);
+    const isDriverViewer = String((session?.user as any)?.role || "").toLowerCase() === "driver";
 
     const totalCount = countedTotal !== null ? countedTotal : contracts.length;
     const statsFacet = statsAgg?.[0];
@@ -281,7 +283,7 @@ export async function GET(req: Request) {
         personalizedPersonName: c.personalizedPersonName || "",
         customerPhone: clientDoc?.phone || c.additionalDriverPhone || "",
         customerAddress: clientDoc?.address || c.pickupLocation || "",
-        customerEmail: clientDoc?.email || "",
+        customerEmail: isDriverViewer ? "" : (clientDoc?.email || ""),
         customerIdNumber: clientDoc?.idNumber || clientDoc?.passportNumber || "",
         customerNationality: clientDoc?.nationality || "",
         customerLicense: clientDoc?.licenseNumber || c.additionalDriverLicense || "",
@@ -327,7 +329,7 @@ export async function GET(req: Request) {
         adminSignature: c.adminSignature || "",
         handoverEmailSent: Boolean(c.handoverEmailSent),
         handoverEmailSentAt: c.handoverEmailSentAt || null,
-        handoverEmailSentTo: c.handoverEmailSentTo || "",
+        handoverEmailSentTo: isDriverViewer ? "" : (c.handoverEmailSentTo || ""),
       };
     });
 

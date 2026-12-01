@@ -1,0 +1,146 @@
+"use client";
+
+import { useState } from "react";
+import { Loader2 } from "lucide-react";
+import { GmailIcon } from "@/components/icons/GmailIcon";
+import { useToast } from "@/components/providers/ToastProvider";
+import { canShowHandoverGmailButton } from "@/lib/handover-email";
+
+export interface HandoverGmailSentUpdate {
+  contractId: string;
+  handoverEmailSent: boolean;
+  handoverEmailSentAt?: string;
+  handoverEmailSentTo?: string;
+}
+
+interface HandoverGmailButtonProps {
+  contract: any;
+  variant?: "icon" | "pill";
+  isDriver?: boolean;
+  onSent?: (update: HandoverGmailSentUpdate) => void;
+  className?: string;
+  iconSize?: number;
+}
+
+export function HandoverGmailButton({
+  contract,
+  variant = "icon",
+  isDriver = false,
+  onSent,
+  className = "",
+  iconSize,
+}: HandoverGmailButtonProps) {
+  const toast = useToast();
+  const [isSending, setIsSending] = useState(false);
+
+  if (!canShowHandoverGmailButton(contract)) {
+    return null;
+  }
+
+  const targetId = String(contract?._id || contract?.id || "");
+  if (!targetId) return null;
+
+  const isAlreadySent = Boolean(contract?.handoverEmailSent);
+  const resolvedIconSize = iconSize ?? (variant === "pill" ? 15 : 14);
+
+  const tooltip = isAlreadySent
+    ? `Handover PDF already sent${
+        !isDriver && contract?.handoverEmailSentTo ? ` to ${contract.handoverEmailSentTo}` : ""
+      } — edit contract to re-enable (تم الإرسال مسبقاً — عدّل العقد لإعادة التفعيل)`
+    : "Send Handover PDF via Gmail (إرسال إشعار التسليم وعقد PDF عبر Gmail)";
+
+  const handleClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (isAlreadySent || isSending) return;
+
+    try {
+      setIsSending(true);
+      const res = await fetch(`/api/contracts/${targetId}/send-handover-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const resData = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (res.status === 409 && resData?.alreadySent) {
+          onSent?.({
+            contractId: targetId,
+            handoverEmailSent: true,
+          });
+        }
+        throw new Error(resData?.error || "Failed to send handover PDF via Gmail");
+      }
+
+      const sentUpdate: HandoverGmailSentUpdate = {
+        contractId: targetId,
+        handoverEmailSent: true,
+        handoverEmailSentAt: resData?.handoverEmailSentAt || new Date().toISOString(),
+        handoverEmailSentTo: isDriver ? "" : resData?.handoverEmailSentTo || "",
+      };
+
+      onSent?.(sentUpdate);
+      toast.success(
+        !isDriver && resData?.emailSentTo
+          ? `Contract PDF sent via Gmail to ${resData.emailSentTo} (تم إرسال العقد عبر Gmail)`
+          : !isDriver && resData?.handoverEmailSentTo
+          ? `Contract PDF sent via Gmail to ${resData.handoverEmailSentTo} (تم إرسال العقد عبر Gmail)`
+          : "Contract PDF sent to client via Gmail (تم إرسال العقد عبر Gmail للعميل)"
+      );
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to send handover PDF via Gmail");
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  if (variant === "pill") {
+    return (
+      <button
+        type="button"
+        disabled={isAlreadySent || isSending}
+        aria-disabled={isAlreadySent || isSending}
+        onClick={handleClick}
+        title={tooltip}
+        className={`flex-1 sm:flex-none px-3.5 py-2.5 min-h-[40px] sm:min-h-[38px] border text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-2xs flex items-center justify-center gap-1.5 ${
+          isAlreadySent
+            ? "bg-gray-100 text-text-muted border-border opacity-55 grayscale cursor-not-allowed"
+            : isSending
+            ? "bg-white text-text-primary border-border opacity-75 cursor-wait"
+            : "bg-white hover:bg-red-50/70 active:scale-[0.98] text-text-primary border-border hover:border-red-200 cursor-pointer"
+        } ${className}`}
+      >
+        {isSending ? (
+          <Loader2 size={resolvedIconSize} className="animate-spin text-brand shrink-0" />
+        ) : (
+          <GmailIcon size={resolvedIconSize} className="shrink-0" />
+        )}
+        <span>
+          {isAlreadySent ? "Gmail Sent" : isSending ? "Sending..." : "Send Gmail"}
+        </span>
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={isAlreadySent || isSending}
+      aria-disabled={isAlreadySent || isSending}
+      title={tooltip}
+      onClick={handleClick}
+      className={`p-1 sm:p-1.5 rounded-md sm:rounded-lg transition-all inline-flex items-center justify-center shrink-0 ${
+        isAlreadySent
+          ? "opacity-40 grayscale cursor-not-allowed bg-gray-100 text-text-muted"
+          : isSending
+          ? "opacity-75 cursor-wait bg-brand/10"
+          : "hover:bg-red-50 active:scale-95 cursor-pointer"
+      } ${className}`}
+    >
+      {isSending ? (
+        <Loader2 size={resolvedIconSize} className="animate-spin text-brand" />
+      ) : (
+        <GmailIcon size={resolvedIconSize} />
+      )}
+    </button>
+  );
+}
