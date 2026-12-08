@@ -2,6 +2,7 @@
 
 import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import {
   FileText,
   User,
@@ -31,6 +32,7 @@ export default function DriverContractDetailsPage({ params }: { params: Promise<
   const { id: contractId } = use(params);
   const router = useRouter();
   const toast = useToast();
+  const { data: session } = useSession();
   
   const [contractDetails, setContractDetails] = useState<any>(null);
   const [damages, setDamages] = useState<any[]>([]);
@@ -314,6 +316,11 @@ export default function DriverContractDetailsPage({ params }: { params: Promise<
               contract={contractDetails}
               variant="pill"
               isDriver={true}
+              viewer={{
+                role: "driver",
+                userId: String((session?.user as any)?.id || ""),
+                userName: session?.user?.name || "",
+              }}
               onSent={(update) => {
                 setContractDetails((prev: any) =>
                   prev

@@ -184,6 +184,12 @@ export async function PUT(
       handoverEmailSentTo: "",
     };
 
+    // Never allow client payload to forge or clear creator / handover actor metadata
+    delete updatedData.createdByUserId;
+    delete updatedData.createdByRole;
+    delete updatedData.deliveredByUserId;
+    delete updatedData.deliveredByRole;
+
     // Validate target vehicle and date conflicts
     const targetUnitId = body.unitId || existingContract.unitId;
     const targetStartDate = body.startDate || existingContract.startDate;
@@ -336,6 +342,15 @@ export async function PUT(
         updatedData.status = "Active";
       }
       updatedData.deliveredAt = new Date();
+      const actorId = (session?.user as any)?.id;
+      const actorRole = String(userRole || "admin").toLowerCase() === "driver" ? "driver" : "admin";
+      updatedData.deliveredByRole = actorRole;
+      if (actorId && mongoose.Types.ObjectId.isValid(String(actorId))) {
+        updatedData.deliveredByUserId = String(actorId);
+      }
+      if (!updatedData.deliveredBy) {
+        updatedData.deliveredBy = userName || (actorRole === "driver" ? "Driver" : "Admin");
+      }
       const unitUpdates: any = { status: "Rented" };
       if (body.checkoutMileage !== undefined && Number(body.checkoutMileage) > 0) {
         unitUpdates.mileage = Number(body.checkoutMileage);

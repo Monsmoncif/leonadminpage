@@ -153,7 +153,7 @@ export async function GET(req: Request) {
     let contractsQuery = Contract.find(filter).sort({ createdAt: -1 });
     if (isLite) {
       contractsQuery = contractsQuery.select(
-        "contractNumber isDispatched clientId unitId driverId deliveryDriverId returnDriverId personalizedPersonName additionalDriverName additionalDriverPhone contractType rentalType customerType startDate endDate checkoutTime checkinTime deliveredAt handoverCompletedAt returnedAt depositAmount advancePayment totalAmount status createdAt updatedAt deliveryStatus paymentMethod paymentStatus pickupLocation dropoffLocation totalDays handoverEmailSent handoverEmailSentAt handoverEmailSentTo"
+        "contractNumber isDispatched clientId unitId driverId deliveryDriverId returnDriverId createdByUserId createdByRole deliveredBy deliveredByUserId deliveredByRole personalizedPersonName additionalDriverName additionalDriverPhone contractType rentalType customerType startDate endDate checkoutTime checkinTime deliveredAt handoverCompletedAt returnedAt depositAmount advancePayment totalAmount status createdAt updatedAt deliveryStatus paymentMethod paymentStatus pickupLocation dropoffLocation totalDays handoverEmailSent handoverEmailSentAt handoverEmailSentTo"
       );
     } else if (!isFull) {
       contractsQuery = contractsQuery.select(
@@ -279,6 +279,11 @@ export async function GET(req: Request) {
         driverId: driverDoc?._id?.toString() || (c.driverId ? String(c.driverId) : ""),
         deliveryDriverId: deliveryDriverDoc?._id?.toString() || (c.deliveryDriverId ? String(c.deliveryDriverId) : ""),
         returnDriverId: returnDriverDoc?._id?.toString() || (c.returnDriverId ? String(c.returnDriverId) : ""),
+        createdByUserId: c.createdByUserId ? String(c.createdByUserId) : "",
+        createdByRole: c.createdByRole || "",
+        deliveredBy: c.deliveredBy || "",
+        deliveredByUserId: c.deliveredByUserId ? String(c.deliveredByUserId) : "",
+        deliveredByRole: c.deliveredByRole || "",
         customer: c.personalizedPersonName || clientDoc?.name || (c.contractType === "Personalized" ? (c.additionalDriverName || "Personal Use") : "Unknown"),
         personalizedPersonName: c.personalizedPersonName || "",
         customerPhone: clientDoc?.phone || c.additionalDriverPhone || "",
@@ -540,7 +545,22 @@ export async function POST(req: Request) {
       inspectionPhotos: body.inspectionPhotos || [],
       moneyPhotos: body.moneyPhotos || [],
       deliveryStatus: initialDeliveryStatus,
+      createdByUserId:
+        currentUserId && mongoose.Types.ObjectId.isValid(currentUserId)
+          ? currentUserId
+          : undefined,
+      createdByRole: isDriverUser ? "driver" : String(userRole || "admin").toLowerCase(),
       deliveredBy: initialDeliveryStatus === "Delivered" ? (isDriverUser ? (userName || "Driver") : (body.deliveredBy || undefined)) : undefined,
+      deliveredByUserId:
+        initialDeliveryStatus === "Delivered" && currentUserId && mongoose.Types.ObjectId.isValid(currentUserId)
+          ? currentUserId
+          : undefined,
+      deliveredByRole:
+        initialDeliveryStatus === "Delivered"
+          ? isDriverUser
+            ? "driver"
+            : String(userRole || "admin").toLowerCase()
+          : undefined,
       deliveredAt: initialDeliveryStatus === "Delivered" ? (body.deliveredAt ? new Date(body.deliveredAt) : new Date()) : undefined,
       handoverCompletedAt: isDriverUser ? new Date().toISOString() : (body.handoverCompletedAt || undefined),
       paymentMethod: isPersonalized ? "Personal / Free" : (body.paymentMethod || "Cash"),

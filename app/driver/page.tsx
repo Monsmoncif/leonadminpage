@@ -1158,6 +1158,11 @@ export default function DriverDashboard() {
                               contract={contract}
                               variant="icon"
                               isDriver={true}
+                              viewer={{
+                                role: "driver",
+                                userId: String((session?.user as any)?.id || ""),
+                                userName: session?.user?.name || "",
+                              }}
                               onSent={handleDriverEmailSent}
                               iconSize={16}
                               className="p-2.5 sm:p-2.5 rounded-xl border border-border/80 hover:border-red-200 shadow-2xs"
@@ -1378,6 +1383,11 @@ export default function DriverDashboard() {
                                 contract={contract}
                                 variant="icon"
                                 isDriver={true}
+                                viewer={{
+                                  role: "driver",
+                                  userId: String((session?.user as any)?.id || ""),
+                                  userName: session?.user?.name || "",
+                                }}
                                 onSent={handleDriverEmailSent}
                               />
                               <button

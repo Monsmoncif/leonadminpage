@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { GmailIcon } from "@/components/icons/GmailIcon";
 import { useToast } from "@/components/providers/ToastProvider";
-import { canShowHandoverGmailButton } from "@/lib/handover-email";
+import { canShowHandoverGmailButton, HandoverGmailViewer } from "@/lib/handover-email";
 
 export interface HandoverGmailSentUpdate {
   contractId: string;
@@ -17,6 +18,7 @@ interface HandoverGmailButtonProps {
   contract: any;
   variant?: "icon" | "pill";
   isDriver?: boolean;
+  viewer?: HandoverGmailViewer;
   onSent?: (update: HandoverGmailSentUpdate) => void;
   className?: string;
   iconSize?: number;
@@ -26,14 +28,27 @@ export function HandoverGmailButton({
   contract,
   variant = "icon",
   isDriver = false,
+  viewer,
   onSent,
   className = "",
   iconSize,
 }: HandoverGmailButtonProps) {
   const toast = useToast();
+  const { data: session } = useSession();
   const [isSending, setIsSending] = useState(false);
 
-  if (!canShowHandoverGmailButton(contract)) {
+  const sessionRole = String((session?.user as any)?.role || "").toLowerCase();
+  const resolvedViewer: HandoverGmailViewer | undefined =
+    viewer ||
+    (isDriver || sessionRole === "driver"
+      ? {
+          role: "driver",
+          userId: String((session?.user as any)?.id || ""),
+          userName: session?.user?.name || "",
+        }
+      : undefined);
+
+  if (!canShowHandoverGmailButton(contract, resolvedViewer)) {
     return null;
   }
 

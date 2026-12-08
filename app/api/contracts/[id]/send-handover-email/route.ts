@@ -11,7 +11,7 @@ import { Log } from "@/models/Log";
 import { sendClientContractNotification } from "@/lib/contract-notifications";
 import { clearPdfCache } from "@/lib/pdf-cache";
 import { clearPdfJobs } from "@/lib/pdf-generator";
-import { canShowHandoverGmailButton } from "@/lib/handover-email";
+import { canShowHandoverGmailButton, isDriverOwnerForHandoverEmail } from "@/lib/handover-email";
 
 const inFlightHandoverEmails = new Set<string>();
 
@@ -48,6 +48,23 @@ export async function POST(
 
     if (!contract) {
       return NextResponse.json({ error: "Contract not found" }, { status: 404 });
+    }
+
+    if (
+      isDriverUser &&
+      !isDriverOwnerForHandoverEmail(contract, {
+        role: "driver",
+        userId: String((session.user as any)?.id || ""),
+        userName: String(session.user?.name || ""),
+      })
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "You can only send handover Gmail notifications for contracts you created or handed over.",
+        },
+        { status: 403 }
+      );
     }
 
     const contractIdStr = contract._id.toString();

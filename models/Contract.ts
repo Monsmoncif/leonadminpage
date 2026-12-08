@@ -57,12 +57,16 @@ export interface IContract extends Document {
     signedAt: Date;
   };
   
-  // Delivery tracking
+  // Delivery & attribution tracking
   deliveryStatus: "Pending" | "Delivered" | "Returned";
   isDispatched?: boolean;
   dispatchedAt?: Date;
   deliveredAt?: Date | string;
   deliveredBy?: string;
+  deliveredByUserId?: mongoose.Types.ObjectId | string;
+  deliveredByRole?: string;
+  createdByUserId?: mongoose.Types.ObjectId | string;
+  createdByRole?: string;
   handoverCompletedAt?: Date | string;
   reminderSentTomorrow?: boolean;
   reminderSentToday?: boolean;
@@ -192,6 +196,24 @@ const contractSchema = new Schema<IContract>(
       required: false
     },
     deliveredBy: {
+      type: String,
+      required: false
+    },
+    deliveredByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: false
+    },
+    deliveredByRole: {
+      type: String,
+      required: false
+    },
+    createdByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: false
+    },
+    createdByRole: {
       type: String,
       required: false
     },
