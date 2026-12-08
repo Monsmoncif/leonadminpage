@@ -325,6 +325,7 @@ function NewRentalAdminPageContent() {
 
   // Form State — initialized in UAE (Asia/Dubai) calendar date so midnight UAE never reverts to UTC yesterday
   const hasManuallyEditedDatesRef = useRef(false);
+  const hasManuallyEditedKmRef = useRef(false);
   const initialStartDate = getBusinessTodayISO();
   const [rentalData, setRentalData] = useState({
     driverId: "",
@@ -662,6 +663,24 @@ function NewRentalAdminPageContent() {
     }
   };
 
+  // Keep Daily KM Limit and Price per Extra KM synced with the selected vehicle's settings unless user edits manually
+  useEffect(() => {
+    if (isEditMode || !selectedVehicle || hasManuallyEditedKmRef.current) return;
+    const v = units.find((u) => String(u._id) === String(selectedVehicle));
+    if (!v) return;
+    if (v.dailyKmLimit === undefined && v.pricePerExtraKm === undefined) return;
+    const nextKmLimit = Number(v.dailyKmLimit) || 0;
+    const nextExtraKm = Number(v.pricePerExtraKm) || 0;
+    setRentalData((prev) => {
+      if (prev.dailyKmLimit === nextKmLimit && prev.pricePerExtraKm === nextExtraKm) return prev;
+      return {
+        ...prev,
+        dailyKmLimit: nextKmLimit,
+        pricePerExtraKm: nextExtraKm,
+      };
+    });
+  }, [isEditMode, selectedVehicle, units]);
+
   // Automatically scroll to top whenever the wizard step changes so user always sees the title and stepper
   useEffect(() => {
     scrollToTop();
@@ -983,6 +1002,8 @@ function NewRentalAdminPageContent() {
         endDate: endStr,
         dailyRate: finalDailyRate,
         collectionAmount: totalPrice,
+        dailyKmLimit: chosenUnit ? Number(chosenUnit.dailyKmLimit) || 0 : prev.dailyKmLimit,
+        pricePerExtraKm: chosenUnit ? Number(chosenUnit.pricePerExtraKm) || 0 : prev.pricePerExtraKm,
         checkoutMileage: chosenUnit ? Number(chosenUnit.mileage) || 0 : prev.checkoutMileage,
         ...(paramDeposit && !isNaN(Number(paramDeposit)) ? { depositAmount: Number(paramDeposit) } : {}),
         ...(paramAdvance && !isNaN(Number(paramAdvance)) ? { advancePayment: Number(paramAdvance) } : {}),
@@ -1725,14 +1746,15 @@ function NewRentalAdminPageContent() {
                       return;
                     }
                     setSelectedVehicle(unit._id);
+                    hasManuallyEditedKmRef.current = false;
                     const days = calculateRentalDays(rentalData.startDate, rentalData.endDate, rentalData.checkoutTime, rentalData.checkinTime);
                     const defaultRate = unit.dailyRate || 85;
                     setRentalData(prev => ({
                       ...prev,
                       dailyRate: defaultRate,
                       collectionAmount: defaultRate * days,
-                      dailyKmLimit: unit.dailyKmLimit || 0,
-                      pricePerExtraKm: unit.pricePerExtraKm || 0,
+                      dailyKmLimit: Number(unit.dailyKmLimit) || 0,
+                      pricePerExtraKm: Number(unit.pricePerExtraKm) || 0,
                       checkoutMileage: unit.mileage || 0,
                     }));
 
@@ -2697,19 +2719,28 @@ function NewRentalAdminPageContent() {
                 <input 
                   type="number" 
                   value={rentalData.dailyKmLimit} 
-                  onChange={e => setRentalData({...rentalData, dailyKmLimit: Number(e.target.value)})} 
+                  onChange={e => {
+                    hasManuallyEditedKmRef.current = true;
+                    setRentalData({...rentalData, dailyKmLimit: Number(e.target.value)});
+                  }} 
                   placeholder="0 = Unlimited"
                   className="w-full p-2.5 rounded-xl border border-border bg-white text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none" 
                 />
+                <span className="text-[10px] text-text-muted mt-0.5 block">From car info (0 = Unlimited)</span>
               </div>
               <div>
                 <label className="text-xs font-semibold text-text-secondary block mb-1">Price per Extra KM</label>
                 <input 
                   type="number" 
                   value={rentalData.pricePerExtraKm} 
-                  onChange={e => setRentalData({...rentalData, pricePerExtraKm: Number(e.target.value)})} 
+                  onChange={e => {
+                    hasManuallyEditedKmRef.current = true;
+                    setRentalData({...rentalData, pricePerExtraKm: Number(e.target.value)});
+                  }} 
+                  placeholder="0"
                   className="w-full p-2.5 rounded-xl border border-border bg-white text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none" 
                 />
+                <span className="text-[10px] text-text-muted mt-0.5 block">From car info (AED / extra km)</span>
               </div>
             </div>
 
@@ -3987,14 +4018,15 @@ function NewRentalAdminPageContent() {
           if (newUnit && (newUnit._id || newUnit.id)) {
             const newId = newUnit._id || newUnit.id;
             setSelectedVehicle(newId);
+            hasManuallyEditedKmRef.current = false;
             const days = calculateRentalDays(rentalData.startDate, rentalData.endDate, rentalData.checkoutTime, rentalData.checkinTime);
             const defaultRate = newUnit.dailyRate || 85;
             setRentalData((prev) => ({
               ...prev,
               dailyRate: defaultRate,
               collectionAmount: defaultRate * days,
-              dailyKmLimit: newUnit.dailyKmLimit || 0,
-              pricePerExtraKm: newUnit.pricePerExtraKm || 0,
+              dailyKmLimit: Number(newUnit.dailyKmLimit) || 0,
+              pricePerExtraKm: Number(newUnit.pricePerExtraKm) || 0,
               checkoutMileage: newUnit.mileage || 0,
             }));
             toast.success(`Vehicle "${newUnit.make} ${newUnit.model}" (${newUnit.plate}) registered and selected! ✓`);

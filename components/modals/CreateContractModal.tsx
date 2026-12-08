@@ -132,6 +132,7 @@ export default function CreateContractModal({
   const getCurrentFormattedTime = () => getBusinessTimeFormatted();
 
   const initialModalStartDate = getBusinessTodayISO();
+  const hasManuallyEditedKmRef = useRef(false);
   const [inspectionPhotos, setInspectionPhotos] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     unitId: "",
@@ -260,6 +261,7 @@ export default function CreateContractModal({
       setVehicleSearchQuery("");
       setClientSearchQuery("");
       setFleetFilter("all");
+      hasManuallyEditedKmRef.current = false;
       fetchData();
 
       if (contractToEdit) {
@@ -1032,13 +1034,14 @@ export default function CreateContractModal({
                                 }
                                 const days = calculateRentalDays(formData.startDate, formData.endDate, formData.checkoutTime, formData.checkinTime);
                                 const rate = unit.dailyRate || 85;
+                                hasManuallyEditedKmRef.current = false;
                                 setFormData(prev => ({
                                   ...prev,
                                   unitId: unit._id,
                                   dailyRate: rate,
                                   collectionAmount: rate * days,
-                                  dailyKmLimit: unit.dailyKmLimit ?? prev.dailyKmLimit ?? 0,
-                                  pricePerExtraKm: unit.pricePerExtraKm ?? prev.pricePerExtraKm ?? 0,
+                                  dailyKmLimit: Number(unit.dailyKmLimit) || 0,
+                                  pricePerExtraKm: Number(unit.pricePerExtraKm) || 0,
                                   checkoutMileage: unit.mileage ?? prev.checkoutMileage ?? 0,
                                 }));
 
@@ -1919,19 +1922,28 @@ export default function CreateContractModal({
                           <input 
                             type="number" 
                             value={formData.dailyKmLimit} 
-                            onChange={e => setFormData({...formData, dailyKmLimit: Number(e.target.value)})} 
+                            onChange={e => {
+                              hasManuallyEditedKmRef.current = true;
+                              setFormData({...formData, dailyKmLimit: Number(e.target.value)});
+                            }} 
                             placeholder="0 = Unlimited"
                             className="w-full p-2.5 rounded-xl border border-border bg-white text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none" 
                           />
+                          <span className="text-[10px] text-text-muted mt-0.5 block">From car info (0 = Unlimited)</span>
                         </div>
                         <div>
                           <label className="text-xs font-semibold text-text-secondary block mb-1">Price per Extra KM</label>
                           <input 
                             type="number" 
                             value={formData.pricePerExtraKm} 
-                            onChange={e => setFormData({...formData, pricePerExtraKm: Number(e.target.value)})} 
+                            onChange={e => {
+                              hasManuallyEditedKmRef.current = true;
+                              setFormData({...formData, pricePerExtraKm: Number(e.target.value)});
+                            }} 
+                            placeholder="0"
                             className="w-full p-2.5 rounded-xl border border-border bg-white text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none" 
                           />
+                          <span className="text-[10px] text-text-muted mt-0.5 block">From car info (AED / extra km)</span>
                         </div>
                       </div>
 

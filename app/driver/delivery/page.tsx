@@ -348,8 +348,14 @@ export default function ConfirmDeliveryPage() {
           collectionAmount: collectionVal,
           advancePayment: Number(contractData.advancePayment) || 0,
           dailyRate: Number(contractData.dailyRate) || 0,
-          dailyKmLimit: Number(contractData.dailyKmLimit) || 0,
-          pricePerExtraKm: Number(contractData.pricePerExtraKm) || 0,
+          dailyKmLimit:
+            contractData.dailyKmLimit !== undefined && contractData.dailyKmLimit !== null
+              ? Number(contractData.dailyKmLimit) || 0
+              : Number(contractData.unitId?.dailyKmLimit) || 0,
+          pricePerExtraKm:
+            contractData.pricePerExtraKm !== undefined && contractData.pricePerExtraKm !== null
+              ? Number(contractData.pricePerExtraKm) || 0
+              : Number(contractData.unitId?.pricePerExtraKm) || 0,
           depositAmount: Number(contractData.depositAmount) || 0,
           pickupLocation: contractData.pickupLocation || "Main Office",
           dropoffLocation: contractData.dropoffLocation || "",

@@ -509,8 +509,16 @@ export async function POST(req: Request) {
       startDate: start,
       endDate: end,
       dailyRate: isPersonalized ? 0 : (body.dailyRate !== undefined && body.dailyRate !== null ? Number(body.dailyRate) : dailyRate),
-      dailyKmLimit: isPersonalized ? 0 : (body.dailyKmLimit || 0),
-      pricePerExtraKm: isPersonalized ? 0 : (body.pricePerExtraKm || 0),
+      dailyKmLimit: isPersonalized
+        ? 0
+        : body.dailyKmLimit !== undefined && body.dailyKmLimit !== null && body.dailyKmLimit !== ""
+          ? Number(body.dailyKmLimit) || 0
+          : Number(unitDoc.dailyKmLimit) || 0,
+      pricePerExtraKm: isPersonalized
+        ? 0
+        : body.pricePerExtraKm !== undefined && body.pricePerExtraKm !== null && body.pricePerExtraKm !== ""
+          ? Number(body.pricePerExtraKm) || 0
+          : Number(unitDoc.pricePerExtraKm) || 0,
       totalDays: days,
       totalAmount: isPersonalized ? 0 : totalAmount,
       advancePayment: isPersonalized ? 0 : (Number(body.advancePayment) || 0),

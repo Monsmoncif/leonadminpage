@@ -42,6 +42,8 @@ export async function GET(req: NextRequest) {
         seats: 1,
         mileage: 1,
         dailyRate: 1,
+        dailyKmLimit: 1,
+        pricePerExtraKm: 1,
         weeklyRate: 1,
         monthlyRate: 1,
         status: 1,
