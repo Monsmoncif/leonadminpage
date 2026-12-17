@@ -265,7 +265,7 @@ export default function DamagesPage() {
                           onChange={(e) => handleStatusChange(damage._id, e.target.value)}
                           className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg border focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors cursor-pointer ${
                             damage.status === "Pending"
-                              ? "bg-amber-50 text-amber-700 border-amber-200"
+                              ? "bg-blue-50 text-blue-700 border-blue-200"
                               : "bg-emerald-50 text-emerald-700 border-emerald-200"
                           }`}
                         >

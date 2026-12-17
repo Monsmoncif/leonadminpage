@@ -36,7 +36,7 @@ const getLogIcon = (type: string) => {
     case "auth": return <LogIn size={16} className="text-blue-500" />;
     case "create": return <FileText size={16} className="text-emerald-500" />;
     case "delete": return <Trash2 size={16} className="text-red-500" />;
-    case "edit": return <Edit size={16} className="text-amber-500" />;
+    case "edit": return <Edit size={16} className="text-blue-500" />;
     default: return <AlertCircle size={16} className="text-gray-500" />;
   }
 };
@@ -46,7 +46,7 @@ const getLogBg = (type: string) => {
     case "auth": return "bg-blue-50 border-blue-100";
     case "create": return "bg-emerald-50 border-emerald-100";
     case "delete": return "bg-red-50 border-red-100";
-    case "edit": return "bg-amber-50 border-amber-100";
+    case "edit": return "bg-blue-50 border-blue-100";
     default: return "bg-gray-50 border-gray-100";
   }
 };

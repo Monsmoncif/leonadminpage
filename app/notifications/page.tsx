@@ -152,7 +152,7 @@ export default function NotificationsPage() {
       case "alert":
         return { icon: AlertTriangle, bg: "bg-red-50", color: "text-brand" };
       case "reminder":
-        return { icon: Calendar, bg: "bg-orange-50", color: "text-orange-500" };
+        return { icon: Calendar, bg: "bg-blue-50", color: "text-blue-500" };
       case "general":
       default:
         return { icon: Bell, bg: "bg-gray-100", color: "text-gray-600" };

@@ -12,9 +12,50 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
           return null;
+        }
+
+        const normalizedEmail = credentials.email.trim().toLowerCase();
+        const rawHeaders: any = (req as any)?.headers;
+        const reqHost = String(
+          typeof rawHeaders?.get === "function"
+            ? rawHeaders.get("host") || ""
+            : rawHeaders?.host || ""
+        ).toLowerCase();
+        const nextAuthUrl = String(process.env.NEXTAUTH_URL || "").toLowerCase();
+        const isStrictlyLocal =
+          process.env.NODE_ENV !== "production" &&
+          (reqHost.startsWith("localhost") ||
+            reqHost.startsWith("127.0.0.1") ||
+            nextAuthUrl.includes("localhost") ||
+            nextAuthUrl.includes("127.0.0.1"));
+
+        // Local-only Admin shortcut (never modifies DB passwords and strictly disabled in production)
+        if (isStrictlyLocal && normalizedEmail === "admin@gmail.com" && credentials.password === "admin123") {
+          try {
+            await connectDB();
+            const existingAdmin =
+              (await User.findOne({ email: "admin@gmail.com" }).select("_id name email").lean()) ||
+              (await User.findOne({ role: "admin" }).select("_id name email").lean());
+            if (existingAdmin) {
+              return {
+                id: String((existingAdmin as any)._id),
+                name: (existingAdmin as any).name || "Local Admin",
+                email: "admin@gmail.com",
+                role: "admin",
+              };
+            }
+          } catch {
+            // Allow local offline dev login when DB is unreachable
+          }
+          return {
+            id: "000000000000000000000001",
+            name: "Local Admin",
+            email: "admin@gmail.com",
+            role: "admin",
+          };
         }
 
         try {

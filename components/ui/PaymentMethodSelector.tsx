@@ -41,10 +41,10 @@ const METHODS: { id: SinglePaymentMethod; label: string; sublabel: string; icon:
     label: "Crypto",
     sublabel: "رقمي",
     icon: Coins,
-    color: "text-amber-600",
-    bg: "bg-amber-50 text-amber-800",
-    border: "border-amber-400",
-    activeRing: "ring-2 ring-amber-500/30 border-amber-500 bg-amber-50/70 text-amber-900 font-bold",
+    color: "text-blue-600",
+    bg: "bg-blue-50 text-blue-800",
+    border: "border-blue-400",
+    activeRing: "ring-2 ring-blue-500/30 border-blue-500 bg-blue-50/70 text-blue-900 font-bold",
   },
 ];
 
@@ -354,7 +354,7 @@ export default function PaymentMethodSelector({
                         ? "text-emerald-700"
                         : isOverAllocated
                         ? "text-red-600"
-                        : "text-amber-700"
+                        : "text-blue-700"
                     }`}
                   >
                     AED {totalAllocated.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -371,8 +371,8 @@ export default function PaymentMethodSelector({
                   </div>
                 )}
                 {isUnderAllocated && diff !== undefined && (
-                  <div className="flex items-center gap-1.5 text-amber-700 font-bold">
-                    <span className="w-2 h-2 rounded-full bg-amber-500" />
+                  <div className="flex items-center gap-1.5 text-blue-700 font-bold">
+                    <span className="w-2 h-2 rounded-full bg-blue-500" />
                     <span>Remaining to allocate: AED {diff.toFixed(2)} (متبقي للتوزيع)</span>
                   </div>
                 )}

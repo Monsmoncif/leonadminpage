@@ -6,7 +6,12 @@ import { Client } from "@/models/Client";
 import { Contract } from "@/models/Contract";
 import { User } from "@/models/User";
 import { Driver } from "@/models/Driver";
+import { Payment } from "@/models/Payment";
+import { Invoice } from "@/models/Invoice";
+import { Transaction } from "@/models/Transaction";
+import { TollAndFineTransaction } from "@/models/TollAndFineTransaction";
 import { syncUnitStatuses } from "@/lib/unit-status";
+import { roundMoney } from "@/lib/finance-engine";
 
 const emptyResponse = {
   stats: {
@@ -29,12 +34,26 @@ const emptyResponse = {
   vehicleAvailabilityData: [
     { name: "Available", value: 0, color: "#22C55E" },
     { name: "Rented", value: 0, color: "#3B82F6" },
-    { name: "Reserved", value: 0, color: "#F59E0B" },
+    { name: "Reserved", value: 0, color: "#0EA5E9" },
     { name: "Maintenance", value: 0, color: "#E53935" },
   ],
   mostRentedCarsData: [],
   recentActivity: [],
   upcomingReturns: [],
+  financeOverview: {
+    depositsHeld: 0,
+    outstandingReceivables: 0,
+    netProfitThisMonth: 0,
+    vatNetPayable: 0,
+    declinedAutoChargesCount: 0,
+    postReturnNewTollsCount: 0,
+  },
+  tollsConnections: {
+    rta: { count: 0, amount: 0, pendingCount: 0 },
+    salik: { count: 0, amount: 0, pendingCount: 0 },
+    darb: { count: 0, amount: 0, pendingCount: 0 },
+    dubaiPolice: { count: 0, amount: 0, pendingCount: 0 },
+  },
 };
 
 export async function GET(request: Request) {
@@ -325,9 +344,87 @@ export async function GET(request: Request) {
     const vehicleAvailabilityData = [
       { name: "Available", value: availableUnits, color: "#22C55E" },
       { name: "Rented", value: rentedUnits, color: "#3B82F6" },
-      { name: "Reserved", value: 0, color: "#F59E0B" },
+      { name: "Reserved", value: 0, color: "#0EA5E9" },
       { name: "Maintenance", value: maintenanceUnits, color: "#E53935" },
     ];
+
+    let financeOverview = emptyResponse.financeOverview;
+    let tollsConnections = emptyResponse.tollsConnections;
+    let depositsPendingFormatted = "AED 0";
+    try {
+      const monthStart = new Date();
+      monthStart.setDate(1);
+      monthStart.setHours(0, 0, 0, 0);
+
+      const [finPayments, finInvoices, finExpenses, finTolls] = await Promise.all([
+        Payment.find({ status: "Completed" }).select("direction category method amount paidAt").lean(),
+        Invoice.find({ status: { $nin: ["Cancelled", "WrittenOff"] } }).select("remainingAmount vatTotal autoChargeStatus").lean(),
+        Transaction.find({ type: "expense", accountingBucket: "OperatingExpense", status: { $ne: "voided" } }).select("amount vatAmount date").lean(),
+        TollAndFineTransaction.find({}).select("authority totalBilledAmount customerBillingStatus isPostReturnNew").lean(),
+      ]);
+
+      let depositsTaken = 0;
+      let depositsOut = 0;
+      let monthInflow = 0;
+      for (const p of finPayments as any[]) {
+        const amt = Number(p.amount || 0);
+        if (p.category === "DepositTaken") depositsTaken += amt;
+        else if (p.category === "DepositRefund" || p.method === "FromDeposit") depositsOut += amt;
+        else if (p.direction === "inflow" && p.paidAt && new Date(p.paidAt) >= monthStart) {
+          monthInflow += amt;
+        }
+      }
+      const depositsHeld = roundMoney(Math.max(0, depositsTaken - depositsOut));
+
+      let outstandingReceivables = 0;
+      let vatOutput = 0;
+      let declinedAutoChargesCount = 0;
+      for (const inv of finInvoices as any[]) {
+        outstandingReceivables += Number(inv.remainingAmount || 0);
+        vatOutput += Number(inv.vatTotal || 0);
+        if (inv.autoChargeStatus === "Declined" || inv.autoChargeStatus === "ManualReview") {
+          declinedAutoChargesCount++;
+        }
+      }
+
+      let monthExp = 0;
+      let vatInput = 0;
+      for (const ex of finExpenses as any[]) {
+        if (ex.date && new Date(ex.date) >= monthStart) monthExp += Number(ex.amount || 0);
+        vatInput += Number(ex.vatAmount || 0);
+      }
+
+      const buildTolCard = (authName: string) => {
+        const matched = (finTolls as any[]).filter((t) => t.authority === authName);
+        return {
+          count: matched.length,
+          amount: roundMoney(matched.reduce((a, t) => a + Number(t.totalBilledAmount || 0), 0)),
+          pendingCount: matched.filter((t) => ["PendingReview", "Unmatched", "Invoiced"].includes(t.customerBillingStatus)).length,
+        };
+      };
+
+      const postReturnNewTollsCount = (finTolls as any[]).filter(
+        (t) => t.isPostReturnNew && t.customerBillingStatus === "PendingReview"
+      ).length;
+
+      financeOverview = {
+        depositsHeld,
+        outstandingReceivables: roundMoney(outstandingReceivables),
+        netProfitThisMonth: roundMoney(monthInflow - monthExp),
+        vatNetPayable: roundMoney(Math.max(0, vatOutput - vatInput)),
+        declinedAutoChargesCount,
+        postReturnNewTollsCount,
+      };
+      tollsConnections = {
+        rta: buildTolCard("RTA"),
+        salik: buildTolCard("Salik"),
+        darb: buildTolCard("Darb"),
+        dubaiPolice: buildTolCard("Dubai Police"),
+      };
+      depositsPendingFormatted = `AED ${depositsHeld.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    } catch {
+      // Fallback safely to zeros if finance tables empty/unavailable
+    }
 
     return NextResponse.json({
       stats: {
@@ -343,7 +440,7 @@ export async function GET(request: Request) {
         overdueRentals: String(overdueContracts),
         totalRentals: String(totalContracts),
         damagesReported: "0",
-        depositsPending: "AED 0",
+        depositsPending: depositsPendingFormatted,
         changes,
       },
       rentalsPerMonthData,
@@ -352,6 +449,8 @@ export async function GET(request: Request) {
       mostRentedCarsData,
       recentActivity: formattedActivity,
       upcomingReturns,
+      financeOverview,
+      tollsConnections,
     });
   } catch (error: any) {
     return NextResponse.json(

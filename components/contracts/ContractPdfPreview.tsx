@@ -128,7 +128,7 @@ export default function ContractPdfPreview({
         className={`flex items-start gap-3 p-3.5 sm:p-4 rounded-xl border-2 cursor-pointer transition-all ${
           isConfirmed
             ? "bg-emerald-50/90 border-emerald-500 shadow-xs"
-            : "bg-amber-50/90 border-amber-300 hover:border-amber-400"
+            : "bg-blue-50/90 border-blue-300 hover:border-blue-400"
         }`}
       >
         <input
@@ -142,7 +142,7 @@ export default function ContractPdfPreview({
             {isConfirmed ? (
               <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
             ) : (
-              <ShieldCheck size={16} className="text-amber-600 shrink-0" />
+              <ShieldCheck size={16} className="text-blue-600 shrink-0" />
             )}
             <span>{confirmLabel}</span>
           </div>

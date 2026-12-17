@@ -24,7 +24,8 @@ import {
   Eye,
   Clock,
   Send,
-  Camera
+  Camera,
+  ShieldAlert,
 } from "lucide-react";
 import StatCard from "@/components/ui/StatCard";
 import TablePagination from "@/components/ui/TablePagination";
@@ -69,10 +70,10 @@ const getAvatarColor = (name: string, seed?: string | number) => {
   const colors = [
     "bg-rose-100 text-rose-700 border border-rose-200/60",
     "bg-emerald-100 text-emerald-700 border border-emerald-200/60",
-    "bg-amber-100 text-amber-700 border border-amber-200/60",
+    "bg-blue-100 text-blue-700 border border-blue-200/60",
     "bg-purple-100 text-purple-700 border border-purple-200/60",
     "bg-teal-100 text-teal-700 border border-teal-200/60",
-    "bg-orange-100 text-orange-700 border border-orange-200/60",
+    "bg-blue-100 text-blue-700 border border-blue-200/60",
     "bg-pink-100 text-pink-700 border border-pink-200/60",
     "bg-indigo-100 text-indigo-700 border border-indigo-200/60",
     "bg-lime-100 text-lime-700 border border-lime-200/60",
@@ -97,19 +98,19 @@ const getStatusClasses = (status: string) => {
       return "bg-red-50 text-red-700 border-red-300 focus:ring-red-300";
     case "Draft":
     default:
-      return "bg-amber-50 text-amber-700 border-amber-300 focus:ring-amber-300";
+      return "bg-blue-50 text-blue-700 border-blue-300 focus:ring-blue-300";
   }
 };
 
 const getPaymentBadge = (status: string) => {
   if (status === "Paid") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  return "bg-amber-50 text-amber-700 border-amber-200";
+  return "bg-blue-50 text-blue-700 border-blue-200";
 };
 
 const getCarStatusBadge = (status: string) => {
   if (status === "Delivered") return "bg-emerald-50 text-emerald-700 border-emerald-200";
   if (status === "Returned") return "bg-blue-50 text-blue-700 border-blue-200";
-  return "bg-amber-50 text-amber-700 border-amber-200";
+  return "bg-blue-50 text-blue-700 border-blue-200";
 };
 
 const DEFAULT_CONTRACTS_CACHE_KEY = "contracts:1:10:All:";
@@ -286,6 +287,15 @@ export default function ContractsPage() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const st = new URLSearchParams(window.location.search).get("status");
+      if (st && ["All", "Active", "Completed", "Draft", "Cancelled"].includes(st)) {
+        setStatusFilter(st);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     fetchContracts(0, Boolean(getClientCache(getContractsCacheKey(currentPage, itemsPerPage, statusFilter, debouncedSearch))));
   }, [currentPage, itemsPerPage, statusFilter, debouncedSearch]);
 
@@ -427,6 +437,11 @@ export default function ContractsPage() {
               subtitle="vs last month"
               accentColor="#3B82F6" 
               sparkData={sparklineData.active}
+              active={statusFilter === "Active"}
+              onClick={() => {
+                setStatusFilter((prev) => (prev === "Active" ? "All" : "Active"));
+                setCurrentPage(1);
+              }}
             />
           </div>
           <div className="stagger-2">
@@ -436,8 +451,13 @@ export default function ContractsPage() {
               value={stats.pendingSignatures ?? 0} 
               change={-2} 
               subtitle="vs last month"
-              accentColor="#F59E0B" 
+              accentColor="#0EA5E9" 
               sparkData={sparklineData.pending}
+              active={statusFilter === "Draft"}
+              onClick={() => {
+                setStatusFilter((prev) => (prev === "Draft" ? "All" : "Draft"));
+                setCurrentPage(1);
+              }}
             />
           </div>
           <div className="stagger-3">
@@ -449,6 +469,11 @@ export default function ContractsPage() {
               subtitle="vs last month"
               accentColor="#22C55E" 
               sparkData={sparklineData.completed}
+              active={statusFilter === "Completed"}
+              onClick={() => {
+                setStatusFilter((prev) => (prev === "Completed" ? "All" : "Completed"));
+                setCurrentPage(1);
+              }}
             />
           </div>
           <div className="stagger-4">
@@ -460,6 +485,11 @@ export default function ContractsPage() {
               subtitle="vs last month"
               accentColor="#EF4444" 
               sparkData={sparklineData.cancelled}
+              active={statusFilter === "Cancelled"}
+              onClick={() => {
+                setStatusFilter((prev) => (prev === "Cancelled" ? "All" : "Cancelled"));
+                setCurrentPage(1);
+              }}
             />
           </div>
         </div>
@@ -555,7 +585,7 @@ export default function ContractsPage() {
                       { label: "All Statuses", val: "All", dot: "bg-gray-400" },
                       { label: "Active", val: "Active", dot: "bg-blue-500" },
                       { label: "Completed", val: "Completed", dot: "bg-emerald-500" },
-                      { label: "Draft", val: "Draft", dot: "bg-amber-500" },
+                      { label: "Draft", val: "Draft", dot: "bg-blue-500" },
                       { label: "Cancelled", val: "Cancelled", dot: "bg-red-500" }
                     ].map((item) => (
                       <button
@@ -646,10 +676,10 @@ export default function ContractsPage() {
                                 </span>
                               ) : (
                                 <span 
-                                  className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 shadow-2xs whitespace-nowrap"
+                                  className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/80 shadow-2xs whitespace-nowrap"
                                   title="Unconfirmed Contract: Contract number will be assigned upon Handover confirmation"
                                 >
-                                  <Clock size={10} className="text-amber-600 animate-pulse shrink-0" />
+                                  <Clock size={10} className="text-blue-600 animate-pulse shrink-0" />
                                   <span>Pending</span>
                                 </span>
                               )}
@@ -895,11 +925,11 @@ export default function ContractsPage() {
                                         }
                                         className={`px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-semibold flex items-center gap-1 transition-all shadow-xs cursor-pointer ${
                                           isFuture
-                                            ? "bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-300"
+                                            ? "bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-300"
                                             : "bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95"
                                         }`}
                                       >
-                                        <CheckCircle2 size={11} className={isFuture ? "text-amber-600" : "text-white"} />
+                                        <CheckCircle2 size={11} className={isFuture ? "text-blue-600" : "text-white"} />
                                         <span className="hidden sm:inline">
                                           {isFuture ? `Starts ${formattedStart}` : "Hand Over"}
                                         </span>
@@ -975,16 +1005,27 @@ export default function ContractsPage() {
                                   </Link>
                                 )}
                                 {Boolean(contract.deliveryStatus === "Delivered" || contract.status === "Completed") && (
-                                  <button 
-                                    className="p-1 sm:p-1.5 text-text-muted hover:text-brand hover:bg-brand/10 rounded-md sm:rounded-lg transition-colors cursor-pointer" 
-                                    title="Print Contract PDF" 
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      window.open(`/bookings/${contract._id}/print`, '_blank');
-                                    }}
-                                  >
-                                    <Download size={14} />
-                                  </button>
+                                  <>
+                                    <button 
+                                      className="p-1 sm:p-1.5 text-text-muted hover:text-brand hover:bg-brand/10 rounded-md sm:rounded-lg transition-colors cursor-pointer" 
+                                      title="Print Contract PDF" 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        window.open(`/bookings/${contract._id}/print`, '_blank');
+                                      }}
+                                    >
+                                      <Download size={14} />
+                                    </button>
+                                    <Link
+                                      href={`/bookings/${contract._id}/tolls`}
+                                      prefetch={false}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="p-1 sm:p-1.5 text-text-muted hover:text-blue-600 hover:bg-blue-50 rounded-md sm:rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
+                                      title="Contract Tolls & Traffic Fines Statement"
+                                    >
+                                      <ShieldAlert size={14} />
+                                    </Link>
+                                  </>
                                 )}
                                 <HandoverGmailButton
                                   contract={contract}

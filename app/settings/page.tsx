@@ -20,13 +20,15 @@ import {
   Send,
   Copy,
   Check,
+  Wallet,
 } from "lucide-react";
+import FinanceSettingsTab from "@/components/settings/FinanceSettingsTab";
 
 export default function SettingsPage() {
   const { data: session } = useSession();
 
-  // Active Tab: "profile" | "whatsapp"
-  const [activeTab, setActiveTab] = useState<"profile" | "whatsapp">("profile");
+  // Active Tab: "profile" | "whatsapp" | "finance"
+  const [activeTab, setActiveTab] = useState<"profile" | "whatsapp" | "finance">("profile");
 
   // Profile State
   const [name, setName] = useState("");
@@ -387,10 +389,23 @@ export default function SettingsPage() {
                 waStatus === "CONNECTED"
                   ? "bg-emerald-400 animate-pulse"
                   : waStatus === "SCAN_QR"
-                  ? "bg-amber-400 animate-ping"
+                  ? "bg-blue-400 animate-ping"
                   : "bg-gray-400"
               }`}
             />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("finance")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+              activeTab === "finance"
+                ? "bg-zinc-900 text-white shadow-sm"
+                : "text-text-muted hover:text-text-primary"
+            }`}
+          >
+            <Wallet size={16} />
+            Finance & UAE APIs
           </button>
         </div>
       </div>
@@ -566,23 +581,23 @@ export default function SettingsPage() {
 
           {/* ================= STATUS: OFFLINE ================= */}
           {waStatus === "OFFLINE" && (
-            <div className="bg-amber-500/10 border-2 border-amber-500/30 rounded-2xl p-6 sm:p-8 space-y-5">
+            <div className="bg-blue-500/10 border-2 border-blue-500/30 rounded-2xl p-6 sm:p-8 space-y-5">
               <div className="flex items-start gap-4">
-                <div className="p-3 bg-amber-500/20 text-amber-600 rounded-xl shrink-0">
+                <div className="p-3 bg-blue-500/20 text-blue-600 rounded-xl shrink-0">
                   <WifiOff size={28} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-amber-900 dark:text-amber-300">
+                  <h3 className="text-lg font-bold text-blue-900 dark:text-blue-300">
                     خادم الواتساب غير مشغل حالياً (Server Offline)
                   </h3>
-                  <p className="text-sm text-amber-800 dark:text-amber-200/90 mt-1 leading-relaxed">
+                  <p className="text-sm text-blue-800 dark:text-blue-200/90 mt-1 leading-relaxed">
                     لكي يتمكن النظام من الاتصال بواتساب وإرسال العقود تلقائياً للعملاء، يجب تشغيل خادم الواتساب المحلي في جهازك أو السيرفر.
                   </p>
                 </div>
               </div>
 
               {/* Instructions */}
-              <div className="bg-white/80 dark:bg-zinc-900/80 rounded-xl p-4 border border-amber-200/50 space-y-3">
+              <div className="bg-white/80 dark:bg-zinc-900/80 rounded-xl p-4 border border-blue-200/50 space-y-3">
                 <div className="text-xs font-bold uppercase tracking-wider text-text-secondary">
                   خطوات التشغيل السريع (في نافذة Terminal / سطر الأوامر):
                 </div>
@@ -617,7 +632,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => checkWhatsAppStatus(true)}
                   disabled={isRefreshingWa}
-                  className="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer shadow-sm transition-all"
+                  className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer shadow-sm transition-all"
                 >
                   <RefreshCw size={16} className={isRefreshingWa ? "animate-spin" : ""} />
                   التحقق من تشغيل الخادم الآن
@@ -630,8 +645,8 @@ export default function SettingsPage() {
           {(waStatus === "SCAN_QR" || (waStatus === "STARTING" && waQr)) && (
             <div className="bg-card rounded-2xl border border-border p-6 sm:p-8 shadow-sm space-y-6">
               <div className="text-center max-w-xl mx-auto space-y-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
                   في انتظار مسح الكود من هاتفك
                 </span>
                 <h3 className="text-2xl font-bold text-text-primary">امسح رمز QR لربط رقم واتساب</h3>
@@ -848,6 +863,11 @@ export default function SettingsPage() {
           )}
         </div>
       )}
+
+      {/* ======================================================== */}
+      {/* TAB 3: FINANCE & UAE INTEGRATIONS                         */}
+      {/* ======================================================== */}
+      {activeTab === "finance" && <FinanceSettingsTab />}
     </div>
   );
 }

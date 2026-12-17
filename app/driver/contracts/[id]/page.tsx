@@ -275,16 +275,16 @@ export default function DriverContractDetailsPage({ params }: { params: Promise<
               </button>
             </div>
           ) : (
-            <div className="bg-amber-50/70 rounded-xl sm:rounded-2xl p-4 sm:p-5 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-blue-50/70 rounded-xl sm:rounded-2xl p-4 sm:p-5 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-amber-100 rounded-xl flex items-center justify-center text-amber-700 shadow-2xs border border-amber-200 shrink-0">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-700 shadow-2xs border border-blue-200 shrink-0">
                   <Clock size={20} className="sm:w-6 sm:h-6" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs sm:text-base font-bold text-amber-950">
+                  <p className="text-xs sm:text-base font-bold text-blue-950">
                     Pending Vehicle Handover (بانتظار تسليم السيارة وتوثيق الفحص)
                   </p>
-                  <p className="text-[11px] sm:text-xs font-medium text-amber-700 mt-0.5">
+                  <p className="text-[11px] sm:text-xs font-medium text-blue-700 mt-0.5">
                     Official signed contract PDF will be generated and automatically sent to the client once vehicle inspection and client handover are confirmed.
                   </p>
                 </div>

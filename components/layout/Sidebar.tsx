@@ -20,15 +20,34 @@ import {
   ChevronsLeft,
   ChevronsRight,
   X,
+  Wallet,
+  Receipt,
+  CreditCard,
+  ShieldAlert,
+  ChevronDown,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSidebar } from "@/components/layout/SidebarContext";
 import { ExecutiveCarIcon } from "@/components/icons/ExecutiveCarIcon";
 import { useUnreadNotifications } from "@/lib/unread-notifications";
 
 /* ── Navigation structure ───────────────────────────────────────── */
 
-const sections = [
+interface NavChildItem {
+  name: string;
+  href: string;
+  icon: any;
+  exact?: boolean;
+}
+
+interface NavItem {
+  name: string;
+  href: string;
+  icon: any;
+  children?: NavChildItem[];
+}
+
+const sections: { label: string; items: NavItem[] }[] = [
   {
     label: "Main",
     items: [
@@ -43,6 +62,17 @@ const sections = [
   {
     label: "Operations",
     items: [
+      {
+        name: "Finance",
+        href: "/finance",
+        icon: Wallet,
+        children: [
+          { name: "Overview", href: "/finance", icon: Wallet, exact: true },
+          { name: "Invoices", href: "/finance/invoices", icon: Receipt },
+          { name: "Payments", href: "/finance/payments", icon: CreditCard },
+        ],
+      },
+      { name: "Tolls & Fines", href: "/tolls-fines", icon: ShieldAlert },
       { name: "Inspections", href: "/inspections", icon: ClipboardCheck },
       { name: "Damages", href: "/damages", icon: AlertTriangle },
       { name: "Reports", href: "/reports", icon: PieChart },
@@ -65,11 +95,20 @@ export default function Sidebar() {
   const { data: session } = useSession();
   const { collapsed, setCollapsed } = useSidebar();
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => ({
+    Finance: pathname.startsWith("/finance"),
+  }));
   /* Unread badge – shared single poller (count-only, 30s, pauses when tab hidden) */
   const unreadCount = useUnreadNotifications(true);
 
-  const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
+  useEffect(() => {
+    if (pathname.startsWith("/finance")) {
+      setOpenGroups((prev) => ({ ...prev, Finance: true }));
+    }
+  }, [pathname]);
+
+  const isActive = (href: string, exact = false) => {
+    if (href === "/" || exact) return pathname === href;
     return pathname.startsWith(href);
   };
 
@@ -144,7 +183,7 @@ export default function Sidebar() {
               {collapsed ? (
                 <div className="w-4 h-[1px] bg-border/80 rounded-full" />
               ) : (
-                <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-text-muted select-none">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-text-muted select-none">
                   {section.label}
                 </span>
               )}
@@ -153,8 +192,86 @@ export default function Sidebar() {
             {/* Nav items */}
             <ul className="space-y-0.5">
               {section.items.map((item) => {
+                const hasChildren = Boolean(item.children && item.children.length > 0);
                 const active = isActive(item.href);
+                const isGroupOpen = Boolean(openGroups[item.name]);
                 const isNotif = item.name === "Notifications";
+
+                if (hasChildren && !collapsed) {
+                  return (
+                    <li key={item.name} className="relative">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenGroups((prev) => ({ ...prev, [item.name]: !prev[item.name] }))
+                        }
+                        className={`
+                          w-full relative flex items-center justify-between gap-2.5 rounded-xl px-3 py-2
+                          text-[13.5px] ${active ? "font-bold" : "font-semibold"}
+                          transition-all duration-200 ease-out cursor-pointer
+                          ${
+                            active
+                              ? "bg-brand/[0.08] text-brand shadow-[inset_0_0_0_1px_rgba(229,57,53,0.08)]"
+                              : "text-text-secondary hover:bg-surface hover:text-text-primary"
+                          }
+                          group
+                        `}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`shrink-0 transition-all duration-200 ${
+                              active
+                                ? "text-brand drop-shadow-[0_0_6px_rgba(229,57,53,0.25)]"
+                                : "text-text-muted group-hover:text-text-secondary"
+                            }`}
+                          >
+                            <item.icon size={19} strokeWidth={active ? 2.6 : 2.2} />
+                          </span>
+                          <span className="truncate whitespace-nowrap">{item.name}</span>
+                        </span>
+                        <ChevronDown
+                          size={16}
+                          className={`shrink-0 transition-transform duration-200 ${
+                            isGroupOpen ? "rotate-180" : ""
+                          } ${active ? "text-brand" : "text-text-muted"}`}
+                        />
+                      </button>
+
+                      {isGroupOpen && (
+                        <ul className="mt-1 ml-4 pl-2.5 border-l border-border/70 space-y-0.5">
+                          {item.children!.map((sub) => {
+                            const subActive = isActive(sub.href, sub.exact);
+                            return (
+                              <li key={sub.href}>
+                                <Link
+                                  href={sub.href}
+                                  onClick={() => {
+                                    if (window.innerWidth < 1024) {
+                                      setCollapsed(true);
+                                    }
+                                  }}
+                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[13px] transition-colors ${
+                                    subActive
+                                      ? "bg-brand/10 text-brand font-bold"
+                                      : "text-text-secondary font-medium hover:bg-surface hover:text-text-primary"
+                                  }`}
+                                >
+                                  <sub.icon
+                                    size={15}
+                                    strokeWidth={subActive ? 2.5 : 2}
+                                    className={subActive ? "text-brand" : "text-text-muted"}
+                                  />
+                                  <span className="truncate">{sub.name}</span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                }
+
                 return (
                   <li key={item.name} className="relative">
                     <Link
@@ -168,7 +285,7 @@ export default function Sidebar() {
                       }}
                       className={`
                         relative flex items-center gap-2.5 rounded-xl
-                        text-[13px] ${active ? "font-bold" : "font-semibold"}
+                        text-[13.5px] ${active ? "font-bold" : "font-semibold"}
                         transition-all duration-200 ease-out
                         ${collapsed ? "justify-center px-0 py-2.5 mx-auto w-10 h-10" : "px-3 py-2"}
                         ${
@@ -187,7 +304,7 @@ export default function Sidebar() {
                             : "text-text-muted group-hover:text-text-secondary"
                         }`}
                       >
-                        <item.icon size={item.name === "Units" ? 15 : 18} strokeWidth={active ? 2.6 : 2.2} />
+                        <item.icon size={item.name === "Units" ? 16 : 19} strokeWidth={active ? 2.6 : 2.2} />
                       </span>
 
                       {/* Label */}
@@ -234,14 +351,14 @@ export default function Sidebar() {
         <button
           onClick={handleLogout}
           className={`
-            flex items-center gap-2.5 rounded-xl text-[13px] font-semibold
+            flex items-center gap-2.5 rounded-xl text-[13.5px] font-semibold
             text-text-secondary hover:bg-red-50/80 hover:text-red-600
             transition-all duration-200 w-full group
             ${collapsed ? "justify-center p-2 mx-auto w-10 h-10" : "px-3 py-2"}
           `}
         >
           <LogOut
-            size={18}
+            size={19}
             strokeWidth={2.2}
             className="shrink-0 text-text-muted group-hover:text-red-500 transition-colors"
           />

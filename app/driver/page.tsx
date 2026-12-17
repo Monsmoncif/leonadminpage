@@ -52,7 +52,7 @@ const getAvatarColor = (name: string) => {
   const colors = [
     "bg-blue-100 text-blue-700",
     "bg-emerald-100 text-emerald-700",
-    "bg-amber-100 text-amber-700",
+    "bg-blue-100 text-blue-700",
     "bg-purple-100 text-purple-700",
     "bg-rose-100 text-rose-700",
     "bg-cyan-100 text-cyan-700",
@@ -557,7 +557,7 @@ export default function DriverDashboard() {
       } else if (diffMinutes <= 180) {
         urgency = "soon";
         badgeText = `In ${Math.round(diffMinutes / 60)}h`;
-        badgeColor = "bg-amber-50 text-amber-800 border-amber-200 font-bold";
+        badgeColor = "bg-blue-50 text-blue-800 border-blue-200 font-bold";
       } else {
         urgency = "today";
         badgeText = "Today";
@@ -666,7 +666,7 @@ export default function DriverDashboard() {
               value={stats.deliveriesToday.toString()} 
               change={stats.deliveriesToday > 0 ? 100 : 0}
               subtitle="handover to client"
-              accentColor="#F59E0B" 
+              accentColor="#0EA5E9" 
               sparkData={sparklineData.performance}
             />
           </div>
@@ -751,7 +751,7 @@ export default function DriverDashboard() {
                   }`}
                 >
                   <span>Active Tasks</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[9.5px] sm:text-[10px] bg-amber-100 text-amber-800 font-bold tabular-nums">
+                  <span className="px-1.5 py-0.2 rounded-full text-[9.5px] sm:text-[10px] bg-blue-100 text-blue-800 font-bold tabular-nums">
                     {pendingTasks.length}
                   </span>
                 </button>
@@ -942,7 +942,7 @@ export default function DriverDashboard() {
                   const locationLabel = isReturnTask ? "Return" : "Handover";
 
                   const statusBadge = isPendingDelivery
-                    ? { text: "Handover", cls: "bg-amber-50 text-amber-700 border-amber-300" }
+                    ? { text: "Handover", cls: "bg-blue-50 text-blue-700 border-blue-300" }
                     : isReturnForMe && !isReturned && activeTab === "tasks"
                     ? { text: "Assigned Return", cls: "bg-purple-50 text-purple-700 border-purple-300" }
                     : isReturned
@@ -959,7 +959,7 @@ export default function DriverDashboard() {
                     >
                       {/* Top Status Accent Line */}
                       <div className={`absolute top-0 left-0 right-0 h-1.5 transition-colors ${
-                        isPendingDelivery ? "bg-gradient-to-r from-amber-400 to-amber-500" :
+                        isPendingDelivery ? "bg-gradient-to-r from-blue-400 to-blue-500" :
                         isReturnTask ? "bg-gradient-to-r from-purple-400 to-purple-600" :
                         isDelivered && !isReturned ? "bg-gradient-to-r from-blue-400 to-blue-600" :
                         isReturned ? "bg-gradient-to-r from-emerald-400 to-emerald-600" : "bg-gray-200"
@@ -1125,8 +1125,8 @@ export default function DriverDashboard() {
                           </div>
                         ) : isPendingDelivery ? (
                           <div className="flex items-center gap-2">
-                            <div className="flex-1 py-2.5 px-3 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-800 text-center text-xs font-semibold flex items-center justify-center gap-1.5 truncate" title={assignedDriverName ? `Assigned to: ${assignedDriverName}` : "Pending Handover"}>
-                              <Clock size={13} className="text-amber-600 shrink-0" />
+                            <div className="flex-1 py-2.5 px-3 rounded-xl bg-blue-50/80 border border-blue-200 text-blue-800 text-center text-xs font-semibold flex items-center justify-center gap-1.5 truncate" title={assignedDriverName ? `Assigned to: ${assignedDriverName}` : "Pending Handover"}>
+                              <Clock size={13} className="text-blue-600 shrink-0" />
                               <span className="truncate">{assignedDriverName ? `Assigned: ${assignedDriverName}` : "Pending Handover"}</span>
                             </div>
                             <button
@@ -1259,7 +1259,7 @@ export default function DriverDashboard() {
                       const locationLabel = isReturnTask ? "Return" : "Handover";
 
                       const statusBadge = isPendingDelivery
-                        ? { text: "Handover", cls: "bg-amber-50 text-amber-700 border-amber-300" }
+                        ? { text: "Handover", cls: "bg-blue-50 text-blue-700 border-blue-300" }
                         : isReturnForMe && !isReturned && activeTab === "tasks"
                         ? { text: "Assigned Return", cls: "bg-purple-50 text-purple-700 border-purple-300" }
                         : isReturned

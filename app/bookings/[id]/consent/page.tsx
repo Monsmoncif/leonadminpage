@@ -224,6 +224,9 @@ export default function ConsentPrintPage({ params }: { params: Promise<{ id: str
           <p>
             8.&nbsp;&nbsp;&nbsp;&nbsp;The Client agrees that if they fail to pay any excess costs incurred by them as the result of the Client&rsquo;s use of the property (vehicle etc.) as per the Rental Agreement, the Client shall pay to the Partner a handling fee of up to EUR 500 in the Partner&rsquo;s discretion.
           </p>
+          <p>
+            9.&nbsp;&nbsp;&nbsp;&nbsp;<strong>Payment Authorization for Post-Rental Charges:</strong> The Client explicitly authorizes the Lessor to securely store their payment card token and automatically charge valid post-rental liabilities matched to this rental period — including UAE traffic fines (RTA, Dubai Police, Federal Police), Salik/Darb toll crossings, parking charges, extra kilometer charges, fuel differences, and approved damage repairs — with Tax Invoice notification provided to the Client.
+          </p>
         </div>
 
         {/* Client Signature Area */}

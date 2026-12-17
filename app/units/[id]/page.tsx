@@ -68,11 +68,11 @@ const getInitials = (name?: string) => {
 const getAvatarColor = (name?: string, salt?: string | number) => {
   const colors = [
     "bg-emerald-100 text-emerald-700",
-    "bg-amber-100 text-amber-700",
+    "bg-blue-100 text-blue-700",
     "bg-purple-100 text-purple-700",
     "bg-rose-100 text-rose-700",
     "bg-teal-100 text-teal-700",
-    "bg-orange-100 text-orange-700",
+    "bg-blue-100 text-blue-700",
     "bg-fuchsia-100 text-fuchsia-700",
     "bg-lime-100 text-lime-700",
     "bg-pink-100 text-pink-700",
@@ -121,8 +121,8 @@ const getContractStatusBadge = (effectiveStatus: string) => {
       };
     case "Pending":
       return {
-        bg: "bg-amber-50 text-amber-700 border-amber-200",
-        dot: "bg-amber-500",
+        bg: "bg-blue-50 text-blue-700 border-blue-200",
+        dot: "bg-blue-500",
         label: "Pending"
       };
     case "Completed":
@@ -148,7 +148,7 @@ const getPaymentBadge = (status?: string) => {
       return "bg-purple-50 text-purple-700 border-purple-200";
     case "pending":
     default:
-      return "bg-amber-50 text-amber-700 border-amber-200";
+      return "bg-blue-50 text-blue-700 border-blue-200";
   }
 };
 
@@ -441,7 +441,7 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
 
   const statusConfig: Record<string, { dot: string; bg: string; text: string; glow: string }> = {
     Available: { dot: 'bg-emerald-500', bg: 'bg-emerald-50', text: 'text-emerald-700', glow: 'shadow-[0_0_8px_rgba(16,185,129,0.6)]' },
-    Maintenance: { dot: 'bg-amber-500', bg: 'bg-amber-50', text: 'text-amber-700', glow: 'shadow-[0_0_8px_rgba(245,158,11,0.6)]' },
+    Maintenance: { dot: 'bg-blue-500', bg: 'bg-blue-50', text: 'text-blue-700', glow: 'shadow-[0_0_8px_rgba(59,130,246,0.6)]' },
     Rented: { dot: 'bg-brand', bg: 'bg-brand/10', text: 'text-brand', glow: 'shadow-[0_0_8px_rgba(229,57,53,0.5)]' },
   };
   const status = statusConfig[unit.status] || { dot: 'bg-gray-400', bg: 'bg-gray-50', text: 'text-gray-600', glow: '' };
@@ -585,12 +585,12 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
               isVidangeOverdue 
                 ? 'bg-red-50 text-red-700 border-red-300 hover:bg-red-100 animate-pulse'
                 : isVidangeSoon
-                ? 'bg-amber-50 text-amber-700 border-amber-300 hover:bg-amber-100'
+                ? 'bg-blue-50 text-blue-700 border-blue-300 hover:bg-blue-100'
                 : 'bg-white border-border text-text-primary hover:bg-gray-50'
             }`}
             title="Record Oil Change (Vidange) / تسجيل تغيير الزيت"
           >
-            <Droplet size={14} className={isVidangeOverdue ? "text-red-600" : isVidangeSoon ? "text-amber-600" : "text-brand"} />
+            <Droplet size={14} className={isVidangeOverdue ? "text-red-600" : isVidangeSoon ? "text-blue-600" : "text-brand"} />
             <span>Vidange</span>
           </button>
           <button 
@@ -629,7 +629,7 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
                 ? "#10B981"
                 : unit.status === "Rented"
                 ? "#E53935"
-                : "#F59E0B"
+                : "#3B82F6"
             }
             sparkData={unit.status === "Available" ? [5, 6, 7, 8, 9, 10] : [8, 8, 7, 7, 6, 6]}
           />
@@ -662,7 +662,7 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
                 ? `Exceeded by ${Math.abs(remainingKm).toLocaleString()} km`
                 : `Next due at ${nextVidangeKm.toLocaleString()} km`
             }
-            accentColor={isVidangeOverdue ? "#EF4444" : isVidangeSoon ? "#F59E0B" : "#10B981"}
+            accentColor={isVidangeOverdue ? "#EF4444" : isVidangeSoon ? "#3B82F6" : "#10B981"}
             sparkData={[
               0,
               Math.min(VIDANGE_INTERVAL, kmDrivenSinceVidange * 0.25),
@@ -961,7 +961,7 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
                   valueColor: activeRental
                     ? "text-emerald-600"
                     : pendingRental
-                    ? "text-amber-600"
+                    ? "text-blue-600"
                     : "text-text-secondary",
                 },
               ].map((item, i) => (
@@ -1003,7 +1003,7 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
                     <span>Overdue</span>
                   </span>
                 ) : isVidangeSoon ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                     <Clock size={12} />
                     <span>Due Soon</span>
                   </span>
@@ -1031,7 +1031,7 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
                   Oil Life ({oilHealthPct.toFixed(0)}%)
                 </span>
                 <span className={`font-bold ${
-                  isVidangeOverdue ? "text-red-600" : isVidangeSoon ? "text-amber-600" : "text-emerald-600"
+                  isVidangeOverdue ? "text-red-600" : isVidangeSoon ? "text-blue-600" : "text-emerald-600"
                 }`}>
                   {isVidangeOverdue
                     ? `Overdue by ${Math.abs(remainingKm).toLocaleString()} km`
@@ -1043,7 +1043,7 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
                   className="h-full rounded-full transition-all duration-500"
                   style={{
                     width: `${Math.min(100, progressPct)}%`,
-                    backgroundColor: isVidangeOverdue ? "#EF4444" : isVidangeSoon ? "#F59E0B" : "#10B981",
+                    backgroundColor: isVidangeOverdue ? "#EF4444" : isVidangeSoon ? "#3B82F6" : "#10B981",
                   }}
                 />
               </div>
@@ -1079,7 +1079,7 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
                   icon: Activity,
                   label: "Remaining Distance",
                   value: isVidangeOverdue ? `-${Math.abs(remainingKm).toLocaleString()} km` : `${remainingKm.toLocaleString()} km`,
-                  valueColor: isVidangeOverdue ? "text-red-600" : isVidangeSoon ? "text-amber-600" : "text-emerald-600",
+                  valueColor: isVidangeOverdue ? "text-red-600" : isVidangeSoon ? "text-blue-600" : "text-emerald-600",
                 },
               ].map((item, i) => (
                 <div
@@ -1224,7 +1224,7 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
               onClick={() => setHistoryStatusFilter("Pending")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                 historyStatusFilter === "Pending"
-                  ? "bg-amber-600 text-white shadow-xs"
+                  ? "bg-blue-600 text-white shadow-xs"
                   : "bg-gray-100 text-text-secondary hover:bg-gray-200/80"
               }`}
             >
@@ -1375,8 +1375,8 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
                                 </span>
                               ) : effectiveStatus === "Pending" ? (
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
                                     Pending Handover
                                   </span>
                                   <button
@@ -1613,8 +1613,8 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
                               Active
                             </span>
                           ) : effectiveStatus === "Pending" ? (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-full border border-amber-200">
-                              <span className="w-1 h-1 rounded-full bg-amber-500"></span>
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded-full border border-blue-200">
+                              <span className="w-1 h-1 rounded-full bg-blue-500"></span>
                               Pending
                             </span>
                           ) : null}

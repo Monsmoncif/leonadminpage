@@ -9,6 +9,7 @@ import { Unit } from "@/models/Unit";
 import { Log } from "@/models/Log";
 import { Notification } from "@/models/Notification";
 import { User } from "@/models/User";
+import { syncContractFinanceRecord } from "@/lib/finance-engine";
 import nodemailer from "nodemailer";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -688,6 +689,13 @@ export async function POST(req: Request) {
       } catch (e) {
         console.error("Admin notify trigger failed:", e);
       }
+    }
+
+    // Sync Tax Invoice + Advance / Deposit / Handover ledger entries idempotently
+    try {
+      await syncContractFinanceRecord(contract, userName);
+    } catch (finErr) {
+      console.error("Contract creation finance sync warning:", finErr);
     }
 
     return NextResponse.json(contract, { status: 201 });

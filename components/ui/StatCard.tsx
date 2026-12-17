@@ -1,4 +1,5 @@
-import { LucideIcon, TrendingUp, TrendingDown } from "lucide-react";
+import { LucideIcon, TrendingUp, TrendingDown, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 import React from "react";
 
 interface StatCardProps {
@@ -10,6 +11,9 @@ interface StatCardProps {
   iconBg?: string;
   accentColor?: string;
   sparkData?: number[];
+  href?: string;
+  onClick?: () => void;
+  active?: boolean;
 }
 
 function MiniSparkline({ data, color }: { data: number[]; color: string }) {
@@ -63,13 +67,22 @@ export default function StatCard({
   iconBg = "bg-blue-50",
   accentColor = "#3B82F6",
   sparkData,
+  href,
+  onClick,
+  active,
 }: StatCardProps) {
   const isPositive = change !== undefined && change >= 0;
+  const isInteractive = Boolean(href || onClick);
 
-  return (
+  const cardBody = (
     <div
-      className="bg-card rounded-2xl p-5 border border-border card-hover group relative overflow-hidden animate-fade-in-up"
-      style={{ borderLeft: `3px solid ${accentColor}` }}
+      className={`bg-card rounded-2xl p-5 border border-border card-hover group relative overflow-hidden animate-fade-in-up ${
+        isInteractive ? "cursor-pointer hover:border-gray-300" : ""
+      }`}
+      style={{
+        borderLeft: `3px solid ${accentColor}`,
+        boxShadow: active ? `0 0 0 2px ${accentColor}38` : undefined,
+      }}
     >
       {/* Subtle background gradient */}
       <div
@@ -90,12 +103,24 @@ export default function StatCard({
           <MiniSparkline data={sparkData} color={accentColor} />
         )}
         {!sparkData && (
-          <button className="text-text-muted hover:text-text-secondary transition-colors opacity-0 group-hover:opacity-100">
+          <span className="text-text-muted transition-colors opacity-0 group-hover:opacity-100">
             •••
-          </button>
+          </span>
         )}
       </div>
-      <p className="text-xs text-text-secondary font-medium mb-1">{label}</p>
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <p className="text-xs text-text-secondary font-medium">{label}</p>
+        {isInteractive && (
+          <ArrowUpRight
+            size={13}
+            className={`transition-all shrink-0 ${
+              active
+                ? "opacity-100 text-brand"
+                : "text-text-muted opacity-0 group-hover:opacity-100 group-hover:text-brand"
+            }`}
+          />
+        )}
+      </div>
       <div className="flex items-end justify-between">
         <p className="text-xl sm:text-2xl font-bold text-text-primary animate-count-up truncate">
           {value}
@@ -123,4 +148,26 @@ export default function StatCard({
       </div>
     </div>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+        {cardBody}
+      </Link>
+    );
+  }
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="w-full text-left block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 cursor-pointer"
+      >
+        {cardBody}
+      </button>
+    );
+  }
+
+  return cardBody;
 }

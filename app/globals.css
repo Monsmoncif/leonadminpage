@@ -1,5 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+@source not "../whatsapp-server";
+@source not "../backend";
 
 @theme inline {
   --color-brand: #E53935;
@@ -13,7 +15,7 @@
   --color-text-muted: #9CA3AF;
   --color-border: #E5E7EB;
   --color-success: #22C55E;
-  --color-warning: #F59E0B;
+  --color-warning: #2563EB;
   --color-info: #3B82F6;
   --color-dark-badge: #1E293B;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;

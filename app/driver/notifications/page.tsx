@@ -143,7 +143,7 @@ export default function DriverNotificationsPage() {
               <div key={notif._id} className={`flex gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border transition-colors ${notif.read ? 'border-border/50 bg-gray-50/50 opacity-70' : 'border-brand/20 bg-brand-light/20 hover:bg-brand-light/30'}`}>
                 <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ${
                   notif.type === 'contract' ? 'bg-emerald-50 text-emerald-500' : 
-                  notif.type === 'alert' ? 'bg-red-50 text-red-500' : 'bg-amber-50 text-amber-500'
+                  notif.type === 'alert' ? 'bg-red-50 text-red-500' : 'bg-blue-50 text-blue-500'
                 }`}>
                   <Bell size={16} className="sm:w-[18px] sm:h-[18px]" />
                 </div>

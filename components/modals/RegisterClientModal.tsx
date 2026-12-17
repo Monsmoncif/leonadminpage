@@ -1245,9 +1245,9 @@ export default function RegisterClientModal({
           {activeTab === "register" && (
             <div className="space-y-6 animate-fade-in">
               {matchedExistingInForm && (
-                <div className="bg-amber-50 border border-amber-200 text-amber-900 text-xs p-3 rounded-xl flex items-center justify-between gap-3 animate-fade-in">
+                <div className="bg-blue-50 border border-blue-200 text-blue-900 text-xs p-3 rounded-xl flex items-center justify-between gap-3 animate-fade-in">
                   <div className="flex items-center gap-2">
-                    <Sparkles size={16} className="text-amber-600 shrink-0" />
+                    <Sparkles size={16} className="text-blue-600 shrink-0" />
                     <div>
                       <strong className="block">Existing Customer Found in Database!</strong>
                       <span>
@@ -1258,7 +1258,7 @@ export default function RegisterClientModal({
                   <button
                     type="button"
                     onClick={() => handleLinkExistingClient(matchedExistingInForm)}
-                    className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-lg text-xs transition-colors cursor-pointer shrink-0"
+                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-xs transition-colors cursor-pointer shrink-0"
                   >
                     Select Existing
                   </button>

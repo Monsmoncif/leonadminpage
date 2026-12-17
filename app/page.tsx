@@ -24,6 +24,7 @@ import {
   Bell,
   Loader2,
   TrendingUp,
+  ShieldAlert,
 } from "lucide-react";
 import LineChartComponent from "@/components/charts/LineChart";
 import BarChartComponent from "@/components/charts/BarChart";
@@ -36,6 +37,12 @@ import {
 import CreateContractModal from "@/components/modals/CreateContractModal";
 import CreateUnitModal from "@/components/modals/CreateUnitModal";
 import { ExecutiveCarIcon } from "@/components/icons/ExecutiveCarIcon";
+import {
+  RtaLogoIcon,
+  SalikLogoIcon,
+  DarbLogoIcon,
+  DubaiPoliceLogoIcon,
+} from "@/components/icons/UaeAuthorityIcons";
 import { getClientCache, setClientCache, invalidateClientCache } from "@/lib/client-cache";
 
 function getGreeting() {
@@ -61,7 +68,7 @@ function getActivityMeta(type: string) {
     case "client":
       return { Icon: CheckCircle, iconBg: "bg-green-50", iconColor: "text-success", badge: "Client", badgeBg: "bg-green-50 text-green-700" };
     case "maintenance":
-      return { Icon: ExecutiveCarIcon, iconBg: "bg-orange-50", iconColor: "text-orange-500", badge: "Vehicle", badgeBg: "bg-orange-50 text-orange-700" };
+      return { Icon: ExecutiveCarIcon, iconBg: "bg-blue-50", iconColor: "text-blue-500", badge: "Vehicle", badgeBg: "bg-blue-50 text-blue-700" };
     case "payment":
       return { Icon: AlertTriangle, iconBg: "bg-red-50", iconColor: "text-brand", badge: "Alert", badgeBg: "bg-red-50 text-red-700" };
     default:
@@ -69,11 +76,11 @@ function getActivityMeta(type: string) {
   }
 }
 
-const rankColors = ["#F59E0B", "#9CA3AF", "#CD7F32"];
+const rankColors = ["#10B981", "#9CA3AF", "#2563EB"];
 const progressGradients = [
-  "linear-gradient(90deg, #F59E0B 0%, #FBBF24 100%)",
+  "linear-gradient(90deg, #10B981 0%, #34D399 100%)",
   "linear-gradient(90deg, #9CA3AF 0%, #D1D5DB 100%)",
-  "linear-gradient(90deg, #CD7F32 0%, #DDA15E 100%)",
+  "linear-gradient(90deg, #2563EB 0%, #60A5FA 100%)",
   "linear-gradient(90deg, #3B82F6 0%, #60A5FA 100%)",
 ];
 
@@ -161,7 +168,7 @@ export default function Dashboard() {
   const vehicleAvailabilityData = data?.vehicleAvailabilityData || [
     { name: "Available", value: 0, color: "#22C55E" },
     { name: "Rented", value: 0, color: "#3B82F6" },
-    { name: "Reserved", value: 0, color: "#F59E0B" },
+    { name: "Reserved", value: 0, color: "#0EA5E9" },
     { name: "Maintenance", value: 0, color: "#E53935" },
   ];
   const mostRentedCarsData = data?.mostRentedCarsData || [];
@@ -169,12 +176,12 @@ export default function Dashboard() {
   const upcomingReturns = data?.upcomingReturns || [];
 
   const secondaryStats = [
-    { label: "Available Cars", value: stats.availableVehicles, color: "#22C55E", icon: ExecutiveCarIcon },
-    { label: "Rented Cars", value: stats.rentedVehicles, color: "#3B82F6", icon: ExecutiveCarIcon },
-    { label: "Cars in Maintenance", value: stats.vehiclesInMaintenance, color: "#F59E0B", icon: Wrench },
-    { label: "Completed Contracts", value: stats.completedRentals, color: "#10B981", icon: CheckCircle },
-    { label: "Overdue Contracts", value: stats.overdueRentals, color: "#E53935", icon: AlertCircle },
-    { label: "Total Vehicles", value: stats.totalVehicles, color: "#8B5CF6", icon: ExecutiveCarIcon },
+    { label: "Available Cars", value: stats.availableVehicles, color: "#22C55E", icon: ExecutiveCarIcon, href: "/units?status=Available" },
+    { label: "Rented Cars", value: stats.rentedVehicles, color: "#3B82F6", icon: ExecutiveCarIcon, href: "/units?status=Rented" },
+    { label: "Cars in Maintenance", value: stats.vehiclesInMaintenance, color: "#E53935", icon: Wrench, href: "/units?status=Maintenance" },
+    { label: "Completed Contracts", value: stats.completedRentals, color: "#10B981", icon: CheckCircle, href: "/bookings?status=Completed" },
+    { label: "Overdue Contracts", value: stats.overdueRentals, color: "#E53935", icon: AlertCircle, href: "/bookings" },
+    { label: "Total Vehicles", value: stats.totalVehicles, color: "#8B5CF6", icon: ExecutiveCarIcon, href: "/units" },
   ];
 
   if (loading) {
@@ -252,7 +259,7 @@ export default function Dashboard() {
       <div className="animate-fade-in-up">
         <div className="bg-card rounded-2xl border border-border p-4 sm:p-6 relative overflow-hidden">
           {/* Decorative gradient blob */}
-          <div className="absolute top-0 right-0 w-72 h-72 bg-gradient-to-bl from-brand/5 via-orange-500/3 to-transparent rounded-full -translate-y-32 translate-x-20 pointer-events-none" />
+          <div className="absolute top-0 right-0 w-72 h-72 bg-gradient-to-bl from-brand/5 via-blue-500/3 to-transparent rounded-full -translate-y-32 translate-x-20 pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-40 h-40 bg-gradient-to-tr from-blue-500/5 to-transparent rounded-full translate-y-16 -translate-x-8 pointer-events-none" />
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative">
@@ -280,16 +287,16 @@ export default function Dashboard() {
       {/* ===== Primary Stats ===== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="stagger-1">
-          <StatCard icon={DollarSign} label="Revenue (This Month)" value={stats.totalRevenue} change={stats.changes?.revenue} subtitle="vs last month" accentColor="#22C55E" sparkData={sparklineData.revenue} />
+          <StatCard icon={DollarSign} label="Revenue (This Month)" value={stats.totalRevenue} change={stats.changes?.revenue} subtitle="vs last month" accentColor="#22C55E" sparkData={sparklineData.revenue} href="/finance" />
         </div>
         <div className="stagger-2">
-          <StatCard icon={CalendarCheck} label="Active Contracts" value={stats.activeRentals} change={stats.changes?.rentals} subtitle="vs last month" accentColor="#3B82F6" sparkData={sparklineData.rentals} />
+          <StatCard icon={CalendarCheck} label="Active Contracts" value={stats.activeRentals} change={stats.changes?.rentals} subtitle="vs last month" accentColor="#3B82F6" sparkData={sparklineData.rentals} href="/bookings?status=Active" />
         </div>
         <div className="stagger-3">
-          <StatCard icon={Users} label="Total Customers" value={stats.totalCustomers} change={stats.changes?.customers} subtitle="vs last month" accentColor="#8B5CF6" sparkData={sparklineData.customers} />
+          <StatCard icon={Users} label="Total Customers" value={stats.totalCustomers} change={stats.changes?.customers} subtitle="vs last month" accentColor="#8B5CF6" sparkData={sparklineData.customers} href="/clients" />
         </div>
         <div className="stagger-4">
-          <StatCard icon={ExecutiveCarIcon} label="Total Fleet" value={stats.totalVehicles} change={stats.changes?.vehicles} subtitle="vs last month" accentColor="#F59E0B" sparkData={sparklineData.vehicles} />
+          <StatCard icon={ExecutiveCarIcon} label="Total Fleet" value={stats.totalVehicles} change={stats.changes?.vehicles} subtitle="vs last month" accentColor="#2563EB" sparkData={sparklineData.vehicles} href="/units" />
         </div>
       </div>
 
@@ -298,7 +305,7 @@ export default function Dashboard() {
         {secondaryStats.map((stat) => {
           const IconComp = stat.icon;
           return (
-            <div key={stat.label} className="bg-card border border-border rounded-xl p-3.5 card-hover group">
+            <Link key={stat.label} href={stat.href} className="bg-card border border-border rounded-xl p-3.5 card-hover group block hover:border-gray-300 transition-colors cursor-pointer">
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -307,13 +314,90 @@ export default function Dashboard() {
                   <IconComp size={15} style={{ color: stat.color }} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] text-text-muted leading-tight truncate">{stat.label}</p>
+                  <p className="text-[11px] text-text-muted leading-tight truncate group-hover:text-text-primary transition-colors">{stat.label}</p>
                   <p className="text-base font-bold" style={{ color: stat.color }}>{stat.value}</p>
                 </div>
               </div>
-            </div>
+            </Link>
           );
         })}
+      </div>
+
+      {/* ===== UAE Finance Summary & Authority Connections (Salik / Darb / RTA / Dubai Police) ===== */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 animate-fade-in-up stagger-5">
+        <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
+              <Wallet size={16} className="text-red-600" />
+              UAE Finance & Deposits Snapshot
+            </h2>
+            <Link href="/finance" className="text-xs font-semibold text-red-600 hover:underline">
+              Open Finance →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <Link href="/finance/payments?tab=deposits" className="rounded-xl border border-blue-200 bg-blue-50/50 p-3 hover:shadow-xs transition">
+              <div className="text-[10px] font-bold uppercase text-blue-800">Deposits Held</div>
+              <div className="text-sm font-extrabold text-blue-950 mt-1">
+                AED {Number(data?.financeOverview?.depositsHeld || 0).toLocaleString()}
+              </div>
+            </Link>
+            <Link href="/finance/invoices?openOnly=true" className="rounded-xl border border-border bg-zinc-50/70 p-3 hover:shadow-xs transition">
+              <div className="text-[10px] font-bold uppercase text-text-muted">Receivables Due</div>
+              <div className="text-sm font-extrabold text-red-600 mt-1">
+                AED {Number(data?.financeOverview?.outstandingReceivables || 0).toLocaleString()}
+              </div>
+            </Link>
+            <Link href="/finance" className="rounded-xl border border-border bg-zinc-50/70 p-3 hover:shadow-xs transition">
+              <div className="text-[10px] font-bold uppercase text-text-muted">Monthly Net Flow</div>
+              <div className="text-sm font-extrabold text-emerald-700 mt-1">
+                AED {Number(data?.financeOverview?.netProfitThisMonth || 0).toLocaleString()}
+              </div>
+            </Link>
+            <Link href="/finance" className="rounded-xl border border-border bg-zinc-50/70 p-3 hover:shadow-xs transition">
+              <div className="text-[10px] font-bold uppercase text-text-muted">Action Queue</div>
+              <div className="text-sm font-extrabold text-zinc-900 mt-1">
+                {(data?.financeOverview?.declinedAutoChargesCount || 0) + (data?.financeOverview?.postReturnNewTollsCount || 0)} alerts
+              </div>
+            </Link>
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
+              <ShieldAlert size={16} className="text-red-600" />
+              UAE Authority Connections (Tolls & Fines)
+            </h2>
+            <Link href="/tolls-fines" className="text-xs font-semibold text-red-600 hover:underline">
+              Manage Tolls & Fines →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {[
+              { label: "RTA", stats: data?.tollsConnections?.rta, cls: "border-red-200 bg-red-50/50", Icon: RtaLogoIcon },
+              { label: "سالك Salik", stats: data?.tollsConnections?.salik, cls: "border-blue-200 bg-blue-50/50", Icon: SalikLogoIcon },
+              { label: "Darb درب", stats: data?.tollsConnections?.darb, cls: "border-sky-200 bg-sky-50/50", Icon: DarbLogoIcon },
+              { label: "Dubai Police", stats: data?.tollsConnections?.dubaiPolice, cls: "border-emerald-200 bg-emerald-50/50", Icon: DubaiPoliceLogoIcon },
+            ].map((c) => {
+              const Icon = c.Icon;
+              return (
+                <Link key={c.label} href="/tolls-fines" className={`rounded-xl border p-3 hover:shadow-xs transition ${c.cls}`}>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-[10px] font-extrabold uppercase text-zinc-700">{c.label}</span>
+                    <Icon size={16} />
+                  </div>
+                  <div className="text-sm font-extrabold text-zinc-900 mt-1.5">
+                    AED {Number(c.stats?.amount || 0).toLocaleString()}
+                  </div>
+                  <div className="text-[10px] text-zinc-500 mt-0.5">
+                    {c.stats?.count || 0} items {c.stats?.pendingCount ? `(${c.stats.pendingCount} due)` : ""}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* ===== Charts Row 1 ===== */}

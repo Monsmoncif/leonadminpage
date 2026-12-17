@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { ExecutiveCarIcon } from "@/components/icons/ExecutiveCarIcon";
 import CreateClientModal from "@/components/modals/CreateClientModal";
+import ClientFinancialFolio from "@/components/clients/ClientFinancialFolio";
 
 const getInitials = (name: string) => {
   return name
@@ -44,10 +45,10 @@ const getAvatarColor = (name: string, seed?: string | number) => {
   const colors = [
     "bg-rose-100 text-rose-700 border border-rose-200/60",
     "bg-emerald-100 text-emerald-700 border border-emerald-200/60",
-    "bg-amber-100 text-amber-700 border border-amber-200/60",
+    "bg-blue-100 text-blue-700 border border-blue-200/60",
     "bg-purple-100 text-purple-700 border border-purple-200/60",
     "bg-teal-100 text-teal-700 border border-teal-200/60",
-    "bg-orange-100 text-orange-700 border border-orange-200/60",
+    "bg-blue-100 text-blue-700 border border-blue-200/60",
     "bg-pink-100 text-pink-700 border border-pink-200/60",
     "bg-indigo-100 text-indigo-700 border border-indigo-200/60",
     "bg-lime-100 text-lime-700 border border-lime-200/60",
@@ -66,7 +67,7 @@ const getContractStatusColor = (status: string) => {
     case "active": return "bg-emerald-50 text-emerald-700 border-emerald-200";
     case "completed": return "bg-blue-50 text-blue-700 border-blue-200";
     case "cancelled": return "bg-red-50 text-red-700 border-red-200";
-    case "pending": return "bg-amber-50 text-amber-700 border-amber-200";
+    case "pending": return "bg-blue-50 text-blue-700 border-blue-200";
     default: return "bg-gray-50 text-gray-700 border-gray-200";
   }
 };
@@ -555,6 +556,11 @@ export default function ClientDetailsPage({ params }: { params: Promise<{ id: st
           </div>
         )}
       </div>
+
+      {/* Customer Financial Folio, Readiness & Authorized MIT Cards */}
+      <Suspense fallback={<div className="p-4 text-xs text-text-muted">Loading financial folio...</div>}>
+        <ClientFinancialFolio clientId={id} />
+      </Suspense>
 
       {/* Edit Client Modal */}
       <CreateClientModal

@@ -70,7 +70,7 @@ export default function ReportsPage() {
     { name: "Financial & Revenue", icon: TrendingUp, color: "text-green-500", bg: "bg-green-50" },
     { name: "Vehicle Utilization", icon: ExecutiveCarIcon, color: "text-blue-500", bg: "bg-blue-50" },
     { name: "Customer Analytics", icon: Users, color: "text-purple-500", bg: "bg-purple-50" },
-    { name: "Damage & Maintenance", icon: PieChart, color: "text-orange-500", bg: "bg-orange-50" },
+    { name: "Damage & Maintenance", icon: PieChart, color: "text-blue-500", bg: "bg-blue-50" },
   ];
 
   useEffect(() => {

@@ -47,10 +47,10 @@ const getAvatarColor = (name: string, seed?: string | number) => {
   const colors = [
     "bg-rose-100 text-rose-700 border border-rose-200/60",
     "bg-emerald-100 text-emerald-700 border border-emerald-200/60",
-    "bg-amber-100 text-amber-700 border border-amber-200/60",
+    "bg-blue-100 text-blue-700 border border-blue-200/60",
     "bg-purple-100 text-purple-700 border border-purple-200/60",
     "bg-teal-100 text-teal-700 border border-teal-200/60",
-    "bg-orange-100 text-orange-700 border border-orange-200/60",
+    "bg-blue-100 text-blue-700 border border-blue-200/60",
     "bg-pink-100 text-pink-700 border border-pink-200/60",
     "bg-indigo-100 text-indigo-700 border border-indigo-200/60",
     "bg-lime-100 text-lime-700 border border-lime-200/60",
@@ -303,7 +303,7 @@ export default function DriversPage() {
               value={stats.avgPerformance ? stats.avgPerformance.toFixed(1) : "0.0"}
               change={4}
               subtitle="vs last month"
-              accentColor="#F59E0B"
+              accentColor="#0EA5E9"
               sparkData={sparklineData.performance}
             />
           </div>

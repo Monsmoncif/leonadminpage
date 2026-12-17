@@ -1782,7 +1782,7 @@ function NewRentalAdminPageContent() {
                     {isSelected ? (
                       <span className="bg-brand text-white p-0.5 rounded-full shrink-0"><CheckCircle2 size={14} /></span>
                     ) : conflict?.reason === "Booked" ? (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
                         Booked ({formatDateShort(conflict.startDate)} - {formatDateShort(conflict.endDate)})
                       </span>
                     ) : unit.status === "Maintenance" || unit.status === "Out of Service" ? (
@@ -2069,10 +2069,10 @@ function NewRentalAdminPageContent() {
             const avatarColors = [
               "bg-rose-100 text-rose-700",
               "bg-emerald-100 text-emerald-700",
-              "bg-amber-100 text-amber-700",
+              "bg-blue-100 text-blue-700",
               "bg-purple-100 text-purple-700",
               "bg-teal-100 text-teal-700",
-              "bg-orange-100 text-orange-700",
+              "bg-blue-100 text-blue-700",
               "bg-pink-100 text-pink-700",
               "bg-indigo-100 text-indigo-700",
               "bg-lime-100 text-lime-700",
@@ -2111,6 +2111,19 @@ function NewRentalAdminPageContent() {
                             : (client.nationality ? `${client.clientType || "Client"} • ${client.nationality}` : (client.clientType || "Registered Client")))
                         : (client.phone && client.phone !== "N/A" ? client.phone : (client.trn ? `TRN: ${client.trn}` : "Corporate Account"))}
                     </p>
+                    {(client.status === "Blacklisted" || client.docStatus === "expired" || (!isDriver && Number(client.openBalance || 0) > 0)) && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {client.status === "Blacklisted" && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-600 text-white">Blacklisted</span>
+                        )}
+                        {client.docStatus === "expired" && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">Expired Docs</span>
+                        )}
+                        {!isDriver && Number(client.openBalance || 0) > 0 && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-700">Due AED {Number(client.openBalance).toLocaleString()}</span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
@@ -2781,34 +2794,34 @@ function NewRentalAdminPageContent() {
 
             {/* Mandatory Checkbox: Confirm Get All Money & Proof (Drivers) */}
             {isDriver && (
-              <div className="p-4 bg-amber-50/80 rounded-2xl border border-amber-200 space-y-3 shadow-2xs">
+              <div className="p-4 bg-blue-50/80 rounded-2xl border border-blue-200 space-y-3 shadow-2xs">
                 <label className="flex items-start gap-2.5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isMoneyConfirmed}
                     onChange={(e) => setIsMoneyConfirmed(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-amber-300 text-brand focus:ring-brand cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-blue-300 text-brand focus:ring-brand cursor-pointer"
                   />
                   <div className="text-xs">
-                    <span className="font-bold text-amber-950 block">
+                    <span className="font-bold text-blue-950 block">
                       Confirm Get All Money (تأكيد استلام كامل المبلغ) *
                     </span>
-                    <span className="text-[11px] text-amber-800 mt-0.5 block leading-relaxed">
+                    <span className="text-[11px] text-blue-800 mt-0.5 block leading-relaxed">
                       I certify that all required money (Rental Collection of AED {remainingToCollect.toLocaleString()} + Deposit of AED {depositTotal.toLocaleString()} = Total AED {grandTotal.toLocaleString()}) has been received from the customer.
                     </span>
                   </div>
                 </label>
 
                 {/* Money Photo Proof Upload */}
-                <div className="pt-3 border-t border-amber-200/80">
+                <div className="pt-3 border-t border-blue-200/80">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-1.5">
-                      <Banknote size={14} className="text-amber-800" />
-                      <span className="text-xs font-bold text-amber-950">
+                      <Banknote size={14} className="text-blue-800" />
+                      <span className="text-xs font-bold text-blue-950">
                         Money / Payment Proof (صورة استلام المبلغ)
                       </span>
                       {moneyPhotos.length > 0 && (
-                        <span className="bg-amber-200 text-amber-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                        <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                           {moneyPhotos.length} {moneyPhotos.length === 1 ? "photo" : "photos"}
                         </span>
                       )}
@@ -2816,7 +2829,7 @@ function NewRentalAdminPageContent() {
 
                     <div className="flex items-center gap-1.5">
                       {/* Direct Camera Button */}
-                      <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold rounded-lg border border-amber-300 shadow-2xs cursor-pointer transition-all active:scale-95">
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-blue-100/60 text-blue-900 text-xs font-semibold rounded-lg border border-blue-300 shadow-2xs cursor-pointer transition-all active:scale-95">
                         <input
                           type="file"
                           accept="image/*"
@@ -2826,12 +2839,12 @@ function NewRentalAdminPageContent() {
                           onChange={handleMoneyPhotoUpload}
                           disabled={isUploadingMoneyPhoto}
                         />
-                        <Camera size={13} className="text-amber-800" />
+                        <Camera size={13} className="text-blue-800" />
                         <span>Camera</span>
                       </label>
 
                       {/* Upload Gallery Button */}
-                      <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold rounded-lg border border-amber-300 shadow-2xs cursor-pointer transition-all active:scale-95">
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-blue-100/60 text-blue-900 text-xs font-semibold rounded-lg border border-blue-300 shadow-2xs cursor-pointer transition-all active:scale-95">
                         <input
                           type="file"
                           accept="image/*"
@@ -2841,7 +2854,7 @@ function NewRentalAdminPageContent() {
                           onChange={handleMoneyPhotoUpload}
                           disabled={isUploadingMoneyPhoto}
                         />
-                        <ImageIcon size={13} className="text-amber-800" />
+                        <ImageIcon size={13} className="text-blue-800" />
                         <span>Gallery</span>
                       </label>
                     </div>
@@ -2849,8 +2862,8 @@ function NewRentalAdminPageContent() {
 
                   {/* Uploading indicator */}
                   {isUploadingMoneyPhoto && (
-                    <div className="flex items-center gap-2 p-2 bg-amber-100/60 rounded-lg text-amber-900 text-xs mb-2">
-                      <Loader2 size={14} className="animate-spin text-amber-800" />
+                    <div className="flex items-center gap-2 p-2 bg-blue-100/60 rounded-lg text-blue-900 text-xs mb-2">
+                      <Loader2 size={14} className="animate-spin text-blue-800" />
                       <span>Uploading money proof photo...</span>
                     </div>
                   )}
@@ -2861,7 +2874,7 @@ function NewRentalAdminPageContent() {
                       {moneyPhotos.map((url, idx) => (
                         <div
                           key={idx}
-                          className="relative group aspect-square rounded-lg overflow-hidden border border-amber-300 bg-white shadow-2xs"
+                          className="relative group aspect-square rounded-lg overflow-hidden border border-blue-300 bg-white shadow-2xs"
                         >
                           <img
                             src={url}
@@ -3006,10 +3019,10 @@ function NewRentalAdminPageContent() {
 
             {/* For Delivery without selected client — show "Client TBD" */}
             {contractType === "Delivery" && !selectedClient && (
-              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-amber-200/50 shadow-2xs bg-amber-50/30">
+              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-blue-200/50 shadow-2xs bg-blue-50/30">
                 <span className="text-text-muted text-[11px] sm:text-xs block mb-0.5 sm:mb-1">Customer</span>
-                <strong className="text-amber-800 text-sm font-bold block">To be registered by driver</strong>
-                <span className="text-xs text-amber-600 block">Driver will collect client info on-site</span>
+                <strong className="text-blue-800 text-sm font-bold block">To be registered by driver</strong>
+                <span className="text-xs text-blue-600 block">Driver will collect client info on-site</span>
               </div>
             )}
 
@@ -3056,7 +3069,7 @@ function NewRentalAdminPageContent() {
                 <span className="text-text-muted font-medium">Rental &amp; Customer Type:</span>
                 <span className="font-semibold text-text-primary flex flex-wrap items-center gap-1.5">
                   <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                    rentalData.rentalType === "Monthly" ? "bg-purple-100 text-purple-700" : "bg-amber-100 text-amber-800"
+                    rentalData.rentalType === "Monthly" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-800"
                   }`}>
                     {rentalData.rentalType}
                   </span>
@@ -3130,7 +3143,7 @@ function NewRentalAdminPageContent() {
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start sm:items-center py-2 border-b border-gray-100 gap-1.5 sm:gap-2">
                 <span className="text-text-muted font-medium">Payment Method &amp; Status:</span>
                 <span className="font-semibold text-text-primary flex flex-wrap items-center gap-1.5">
-                  {rentalData.paymentMethod.includes("Crypto") && <Coins size={14} className="text-amber-600" />}
+                  {rentalData.paymentMethod.includes("Crypto") && <Coins size={14} className="text-blue-600" />}
                   {rentalData.paymentMethod.includes("Card") && <CreditCard size={14} className="text-blue-600" />}
                   {rentalData.paymentMethod.includes("Cash") && <Banknote size={14} className="text-emerald-600" />}
                   <span>{rentalData.paymentMethod}</span>
@@ -3139,7 +3152,7 @@ function NewRentalAdminPageContent() {
                       ? "bg-emerald-100 text-emerald-800" 
                       : rentalData.paymentStatus === "Partial" || Number(rentalData.advancePayment || 0) > 0
                       ? "bg-blue-100 text-blue-800"
-                      : "bg-amber-100 text-amber-800"
+                      : "bg-blue-100 text-blue-800"
                   }`}>
                     {rentalData.paymentStatus === "Paid" ? "Paid" : (Number(rentalData.advancePayment || 0) > 0 ? "Advance Paid (Partial)" : "Pending")}
                   </span>
@@ -3173,12 +3186,12 @@ function NewRentalAdminPageContent() {
           {moneyPhotos.length > 0 && (
             <div className="bg-white p-3.5 sm:p-5 rounded-xl border border-gray-100 shadow-2xs space-y-3">
               <span className="text-xs font-bold text-text-primary flex items-center gap-1.5">
-                <Banknote size={14} className="text-amber-800" />
+                <Banknote size={14} className="text-blue-800" />
                 Payment &amp; Money Proof ({moneyPhotos.length} {moneyPhotos.length === 1 ? "photo" : "photos"})
               </span>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                 {moneyPhotos.map((url: string, idx: number) => (
-                  <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-amber-300 bg-gray-50">
+                  <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-blue-300 bg-gray-50">
                     <img src={url} alt={`Money proof ${idx + 1}`} className="w-full h-full object-cover" />
                   </div>
                 ))}
@@ -3744,7 +3757,7 @@ function NewRentalAdminPageContent() {
                 editingContract.status === "Active" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                 editingContract.status === "Completed" ? "bg-blue-50 text-blue-700 border-blue-200" :
                 editingContract.status === "Delivered" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                "bg-amber-50 text-amber-700 border-amber-200"
+                "bg-blue-50 text-blue-700 border-blue-200"
               }`}>
                 {editingContract.status}
               </span>

@@ -17,6 +17,7 @@ import { sendClientContractNotification, sendDriverTaskNotification } from "@/li
 import { syncUnitStatuses, checkContractDateOverlap } from "@/lib/unit-status";
 import { clearPdfCache, clearConsentPdfCache } from "@/lib/pdf-cache";
 import { mergeHandoverAndReturnImages, hasAnyValidPhotos } from "@/lib/unit-images";
+import { syncContractFinanceRecord } from "@/lib/finance-engine";
 import {
   calculateRentalDays,
   parseContractDateToUTCMidnight,
@@ -757,6 +758,14 @@ export async function PUT(
     if (existingContract.contractNumber) {
       clearPdfCache(String(existingContract.contractNumber));
       clearConsentPdfCache(String(existingContract.contractNumber));
+    }
+
+    // Re-sync Tax Invoice + Deposit + Handover / Return Settlement ledger records idempotently
+    try {
+      const actor = typeof userName !== "undefined" ? userName : "System";
+      await syncContractFinanceRecord(updatedContract, actor);
+    } catch (finErr) {
+      console.error("Contract update finance sync warning:", finErr);
     }
 
     return NextResponse.json(updatedContract, { status: 200 });

@@ -595,10 +595,10 @@ export default function ContractDetailsModal({
                         onClose();
                         router.push(`/bookings/handover?contractId=${contractData._id || contractData.id}`);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-full text-[11px] sm:text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 rounded-full text-[11px] sm:text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
                       title="Edit Handover Data, Photos & Odometer (تعديل بيانات وفحص التسليم)"
                     >
-                      <Edit size={12} className="text-amber-700" />
+                      <Edit size={12} className="text-blue-700" />
                       <span>Edit Handover (تعديل التسليم)</span>
                     </button>
                   )}
@@ -609,7 +609,7 @@ export default function ContractDetailsModal({
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : isHandedOver 
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                      : 'bg-amber-50 text-amber-700 border-amber-200'
+                      : 'bg-blue-50 text-blue-700 border-blue-200'
                   }`}>
                     {isCancelled ? (
                       <>
@@ -628,7 +628,7 @@ export default function ContractDetailsModal({
                       </>
                     ) : (
                       <>
-                        <Clock size={13} className="text-amber-600 animate-pulse shrink-0" />
+                        <Clock size={13} className="text-blue-600 animate-pulse shrink-0" />
                         <span>Pending Handover (معلق)</span>
                       </>
                     )}
@@ -638,17 +638,17 @@ export default function ContractDetailsModal({
 
               {/* ================= AWAITING HANDOVER BANNER (SHOWN WHEN NOT HANDED OVER) ================= */}
               {!isHandedOver && !isCancelled && !isPersonalized && (
-                <div className="bg-amber-50/90 border border-amber-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                <div className="bg-blue-50/90 border border-blue-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                   <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
-                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5 border border-amber-200">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 mt-0.5 border border-blue-200">
                       <Clock size={18} className="animate-pulse" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h4 className="text-xs sm:text-sm font-bold text-amber-950 flex flex-wrap items-center gap-1.5">
+                      <h4 className="text-xs sm:text-sm font-bold text-blue-950 flex flex-wrap items-center gap-1.5">
                         <span>Awaiting Vehicle Handover</span>
-                        <span className="text-[10px] sm:text-[11px] font-normal text-amber-800" dir="rtl">(بانتظار تسليم وفحص السيارة)</span>
+                        <span className="text-[10px] sm:text-[11px] font-normal text-blue-800" dir="rtl">(بانتظار تسليم وفحص السيارة)</span>
                       </h4>
-                      <p className="text-[10px] sm:text-xs text-amber-800/90 mt-0.5 leading-relaxed">
+                      <p className="text-[10px] sm:text-xs text-blue-800/90 mt-0.5 leading-relaxed">
                         {isDriverDelivery 
                           ? `Assigned to driver (${contractData.deliveryDriver || "Driver"}). Handover photos, odometer, fuel, and client signature will be documented upon delivery.`
                           : `Scheduled for in-shop handover on ${formatDisplayDate(contractData.startDate)} at ${contractData.checkoutTime ? formatTimeDisplay(contractData.checkoutTime) : "08:00 AM"}. Inspection and signature will be completed when handing the keys to the client.`}
@@ -751,20 +751,20 @@ export default function ContractDetailsModal({
                     <span className={`text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${
                       contractData.paymentStatus === "Paid" 
                         ? "bg-emerald-100 text-emerald-800" 
-                        : "bg-amber-100 text-amber-800"
+                        : "bg-blue-100 text-blue-800"
                     }`}>
                       {contractData.paymentStatus || "Pending"}
                     </span>
                   </div>
 
-                  <div className="p-2 sm:p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl flex items-center justify-between gap-2">
+                  <div className="p-2 sm:p-2.5 bg-blue-50/70 border border-blue-200/80 rounded-xl flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="text-[10px] sm:text-[11px] font-semibold text-amber-900 block truncate">Security Deposit (التأمين):</span>
-                      <strong className="text-amber-800 font-bold text-xs sm:text-sm block">
+                      <span className="text-[10px] sm:text-[11px] font-semibold text-blue-900 block truncate">Security Deposit (التأمين):</span>
+                      <strong className="text-blue-800 font-bold text-xs sm:text-sm block">
                         AED {depositAmount}
                       </strong>
                     </div>
-                    <span className="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 shrink-0">
+                    <span className="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-900 shrink-0">
                       {isHandedOver ? "Collected" : "Required"}
                     </span>
                   </div>
@@ -896,12 +896,12 @@ export default function ContractDetailsModal({
                     </span>
                     <div className="text-xs space-y-1.5 pt-1">
                       {(!contractData.clientId && (!contractData.customer || contractData.customer === "Customer" || contractData.customer === "Unknown")) ? (
-                        <div className="p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-lg text-xs space-y-1 text-amber-900 mb-1">
-                          <div className="flex items-center gap-1.5 font-bold text-amber-800">
-                            <UserPlus size={13} className="text-amber-600 shrink-0" />
+                        <div className="p-2.5 bg-blue-50/70 border border-blue-200/80 rounded-lg text-xs space-y-1 text-blue-900 mb-1">
+                          <div className="flex items-center gap-1.5 font-bold text-blue-800">
+                            <UserPlus size={13} className="text-blue-600 shrink-0" />
                             <span>Client Registration Upon Handover</span>
                           </div>
-                          <p className="text-[10px] sm:text-[11px] text-amber-700 leading-tight">
+                          <p className="text-[10px] sm:text-[11px] text-blue-700 leading-tight">
                             Client details and driving license will be verified by the driver upon vehicle delivery.
                           </p>
                         </div>
@@ -1044,12 +1044,12 @@ export default function ContractDetailsModal({
                   <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-border/70 flex items-center justify-between gap-2 shadow-2xs">
                     <div>
                       <span className="text-text-muted block text-[10px] sm:text-[11px] mb-0.5">Required Deposit:</span>
-                      <strong className="text-amber-700 font-bold text-xs sm:text-sm flex items-center gap-1">
-                        <DollarSign size={13} className="text-amber-600 shrink-0" />
+                      <strong className="text-blue-700 font-bold text-xs sm:text-sm flex items-center gap-1">
+                        <DollarSign size={13} className="text-blue-600 shrink-0" />
                         AED {contractData.depositAmount || 0}
                       </strong>
                     </div>
-                    <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md shrink-0">
+                    <span className="text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded-md shrink-0">
                       Required
                     </span>
                   </div>
@@ -1079,7 +1079,7 @@ export default function ContractDetailsModal({
                     <div className="min-w-0">
                       <span className="text-text-muted block text-[10px] sm:text-[11px] mb-0.5">Payment Method:</span>
                       <strong className="text-text-primary font-bold text-xs flex items-center gap-1 truncate">
-                        {contractData.paymentMethod?.includes("Crypto") && <Coins size={13} className="text-amber-600 shrink-0" />}
+                        {contractData.paymentMethod?.includes("Crypto") && <Coins size={13} className="text-blue-600 shrink-0" />}
                         {contractData.paymentMethod?.includes("Card") && <CreditCard size={13} className="text-blue-600 shrink-0" />}
                         {contractData.paymentMethod?.includes("Cash") && <Banknote size={13} className="text-emerald-600 shrink-0" />}
                         <span className="truncate">{contractData.paymentMethod || "Cash"}</span>
@@ -1090,7 +1090,7 @@ export default function ContractDetailsModal({
                         ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                         : contractData.paymentStatus === "Partial"
                         ? "bg-blue-50 text-blue-800 border-blue-200"
-                        : "bg-amber-50 text-amber-800 border-amber-200"
+                        : "bg-blue-50 text-blue-800 border-blue-200"
                     }`}>
                       {contractData.paymentStatus || "Pending"}
                     </span>
@@ -1216,7 +1216,7 @@ export default function ContractDetailsModal({
                         ? 'text-rose-700' 
                         : isHandedOver 
                         ? 'text-emerald-700' 
-                        : 'text-amber-700'
+                        : 'text-blue-700'
                     }`}>
                       {isCancelled ? (
                         <>
@@ -1234,7 +1234,7 @@ export default function ContractDetailsModal({
                         </>
                       ) : (
                         <>
-                          <Clock size={13} className="text-amber-600 shrink-0" />
+                          <Clock size={13} className="text-blue-600 shrink-0" />
                           <span>{isDriverDelivery ? "Awaiting Delivery" : "Pending Handover"}</span>
                         </>
                       )}
@@ -1424,8 +1424,8 @@ export default function ContractDetailsModal({
                             <span>Client Signed</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
-                            <Clock size={11} className="text-amber-600 shrink-0" />
+                          <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
+                            <Clock size={11} className="text-blue-600 shrink-0" />
                             <span>Ready to Print / Sign</span>
                           </span>
                         )}
@@ -1799,13 +1799,13 @@ export default function ContractDetailsModal({
                 (Number(contractData.parkingCharge || contractData.parkingFees) || 0) +
                 (Number(contractData.finesCharge || contractData.finesFees) || 0) +
                 (Number(contractData.fuelCharge || contractData.fuelFees) || 0)) > 0 && (
-                <div className="bg-amber-50/80 border border-amber-200/90 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-amber-900 gap-2">
+                <div className="bg-blue-50/80 border border-blue-200/90 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-blue-900 gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <Coins size={14} className="text-amber-600 shrink-0" />
+                      <Coins size={14} className="text-blue-600 shrink-0" />
                       <span className="truncate">Additional Return Charges:</span>
                     </div>
-                    <span className="text-xs sm:text-sm font-black text-amber-700 shrink-0">
+                    <span className="text-xs sm:text-sm font-black text-blue-700 shrink-0">
                       Total: AED {(
                         (Number(contractData.salikCharge || contractData.salikFees) || 0) +
                         (Number(contractData.parkingCharge || contractData.parkingFees) || 0) +
@@ -1817,7 +1817,7 @@ export default function ContractDetailsModal({
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     {(Number(contractData.salikCharge || contractData.salikFees) || 0) > 0 && (
-                      <div className="bg-white/90 p-2 rounded-xl border border-amber-100 flex flex-col">
+                      <div className="bg-white/90 p-2 rounded-xl border border-blue-100 flex flex-col">
                         <span className="text-[9px] sm:text-[10px] text-text-muted font-bold">SALIK (سالك)</span>
                         <span className="text-xs font-black text-text-primary mt-0.5">
                           AED {(Number(contractData.salikCharge || contractData.salikFees) || 0).toFixed(2)}
@@ -1825,7 +1825,7 @@ export default function ContractDetailsModal({
                       </div>
                     )}
                     {(Number(contractData.parkingCharge || contractData.parkingFees) || 0) > 0 && (
-                      <div className="bg-white/90 p-2 rounded-xl border border-amber-100 flex flex-col">
+                      <div className="bg-white/90 p-2 rounded-xl border border-blue-100 flex flex-col">
                         <span className="text-[9px] sm:text-[10px] text-text-muted font-bold">PARKING (مواقف)</span>
                         <span className="text-xs font-black text-text-primary mt-0.5">
                           AED {(Number(contractData.parkingCharge || contractData.parkingFees) || 0).toFixed(2)}
@@ -1833,7 +1833,7 @@ export default function ContractDetailsModal({
                       </div>
                     )}
                     {(Number(contractData.finesCharge || contractData.finesFees) || 0) > 0 && (
-                      <div className="bg-white/90 p-2 rounded-xl border border-amber-100 flex flex-col">
+                      <div className="bg-white/90 p-2 rounded-xl border border-blue-100 flex flex-col">
                         <span className="text-[9px] sm:text-[10px] text-text-muted font-bold">FINES (مخالفات)</span>
                         <span className="text-xs font-black text-text-primary mt-0.5">
                           AED {(Number(contractData.finesCharge || contractData.finesFees) || 0).toFixed(2)}
@@ -1841,7 +1841,7 @@ export default function ContractDetailsModal({
                       </div>
                     )}
                     {(Number(contractData.fuelCharge || contractData.fuelFees) || 0) > 0 && (
-                      <div className="bg-white/90 p-2 rounded-xl border border-amber-100 flex flex-col">
+                      <div className="bg-white/90 p-2 rounded-xl border border-blue-100 flex flex-col">
                         <span className="text-[9px] sm:text-[10px] text-text-muted font-bold">FUEL (وقود)</span>
                         <span className="text-xs font-black text-text-primary mt-0.5">
                           AED {(Number(contractData.fuelCharge || contractData.fuelFees) || 0).toFixed(2)}
@@ -1928,10 +1928,10 @@ export default function ContractDetailsModal({
                       onClose();
                       router.push(`/bookings/handover?contractId=${contractData._id || contractData.id}`);
                     }}
-                    className="flex-1 sm:flex-none px-3.5 py-2.5 min-h-[40px] sm:min-h-[38px] bg-amber-50 hover:bg-amber-100 active:scale-[0.98] text-amber-800 border border-amber-300 text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="flex-1 sm:flex-none px-3.5 py-2.5 min-h-[40px] sm:min-h-[38px] bg-blue-50 hover:bg-blue-100 active:scale-[0.98] text-blue-800 border border-blue-300 text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
                     title="Edit handover data, odometer, fuel, photos, or signature (تعديل بيانات التسليم)"
                   >
-                    <Edit size={14} className="shrink-0 text-amber-700" />
+                    <Edit size={14} className="shrink-0 text-blue-700" />
                     <span className="truncate">Edit Handover</span>
                   </button>
                 )}

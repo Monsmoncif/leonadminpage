@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "dev:all": "concurrently -n \"BACKEND,FRONTEND,WHATSAPP\" -c \"magenta,cyan,green\" \"npm run backend:dev\" \"npm run dev\" \"npm run whatsapp\"",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "whatsapp": "node whatsapp-server/index.js",
     "backend:dev": "npm --prefix backend run start:dev",

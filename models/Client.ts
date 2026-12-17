@@ -45,6 +45,7 @@ export interface IClient extends Document {
   address?: string;
   clientType?: "Resident" | "Tourist" | "Corporate";
   status: "Active" | "Blacklisted";
+  creditBalance?: number;
   documents: string[]; // Cloudinary URLs for uploaded docs
   createdByUserId?: string;
   createdByRole?: string;
@@ -98,6 +99,7 @@ const clientSchema = new Schema<IClient>(
     address: { type: String, required: false, default: "Dubai" },
     clientType: { type: String, enum: ["Resident", "Tourist", "Corporate"], default: "Resident" },
     status: { type: String, enum: ["Active", "Blacklisted"], default: "Active" },
+    creditBalance: { type: Number, default: 0 },
     documents: [{ type: String }],
     createdByUserId: { type: String, required: false },
     createdByRole: { type: String, required: false },

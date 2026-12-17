@@ -31,7 +31,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   
   const isAuthPage = pathname === "/login" || pathname === "/register";
   const isDriverPath = pathname === "/driver" || pathname.startsWith("/driver/");
-  const isPrintPage = pathname.startsWith("/bookings/") && pathname.endsWith("/print");
+  const isPublicPayPage = pathname.startsWith("/pay/");
+  const isPrintPage =
+    (pathname.startsWith("/bookings/") && (pathname.endsWith("/print") || pathname.endsWith("/tolls"))) ||
+    pathname.endsWith("/print") ||
+    isPublicPayPage;
 
   useEffect(() => {
     if (status === "loading") return;

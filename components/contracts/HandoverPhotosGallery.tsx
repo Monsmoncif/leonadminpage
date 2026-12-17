@@ -339,7 +339,7 @@ export default function HandoverPhotosGallery({
                             <CheckCircle2 size={11} /> Both Recorded
                           </span>
                         ) : (
-                          <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                          <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                             Awaiting Return Photo
                           </span>
                         )}

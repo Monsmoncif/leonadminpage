@@ -52,7 +52,7 @@ export default function TrackingPage() {
       <div className="col-span-12 lg:col-span-6">
         <div className="bg-card rounded-2xl border border-border h-full overflow-hidden relative">
           {/* Simulated Map */}
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-green-50 to-yellow-50">
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-green-50 to-blue-50">
             {/* Grid lines to simulate map */}
             <div className="absolute inset-0" style={{
               backgroundImage: `

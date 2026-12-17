@@ -1600,7 +1600,7 @@ export default function ConfirmDeliveryPage() {
           </div>
 
           {/* Mandatory Checkbox: Confirm Get All Money */}
-          <div className="p-3.5 bg-amber-50/80 rounded-xl border border-amber-200">
+          <div className="p-3.5 bg-blue-50/80 rounded-xl border border-blue-200">
             <label className="flex items-start gap-2.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -1609,25 +1609,25 @@ export default function ConfirmDeliveryPage() {
                 className="mt-0.5 w-4 h-4 rounded border-gray-300 text-brand focus:ring-brand cursor-pointer"
               />
               <div className="text-xs">
-                <span className="font-bold text-amber-950 block">
+                <span className="font-bold text-blue-950 block">
                   Confirm Get All Money (تأكيد استلام كامل المبلغ) *
                 </span>
-                <span className="text-[11px] text-amber-800 mt-0.5 block">
+                <span className="text-[11px] text-blue-800 mt-0.5 block">
                   I certify that all required money (The Rest of AED {collectionTotal.toLocaleString()} + Deposit of AED {depositTotal.toLocaleString()} = Total AED {grandTotal.toLocaleString()}) has been received from the customer.
                 </span>
               </div>
             </label>
 
             {/* Money Photo Proof Upload in the space left */}
-            <div className="mt-3 pt-3 border-t border-amber-200/80">
+            <div className="mt-3 pt-3 border-t border-blue-200/80">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-1.5">
-                  <Banknote size={14} className="text-amber-800" />
-                  <span className="text-xs font-bold text-amber-950">
+                  <Banknote size={14} className="text-blue-800" />
+                  <span className="text-xs font-bold text-blue-950">
                     Money / Payment Proof (صورة استلام المبلغ)
                   </span>
                   {moneyPhotos.length > 0 && (
-                    <span className="bg-amber-200 text-amber-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                       {moneyPhotos.length} {moneyPhotos.length === 1 ? "photo" : "photos"}
                     </span>
                   )}
@@ -1635,7 +1635,7 @@ export default function ConfirmDeliveryPage() {
 
                 <div className="flex items-center gap-1.5">
                   {/* Direct Camera Button */}
-                  <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold rounded-lg border border-amber-300 shadow-2xs cursor-pointer transition-all active:scale-95">
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-blue-100/60 text-blue-900 text-xs font-semibold rounded-lg border border-blue-300 shadow-2xs cursor-pointer transition-all active:scale-95">
                     <input
                       type="file"
                       accept="image/*"
@@ -1645,12 +1645,12 @@ export default function ConfirmDeliveryPage() {
                       onChange={handleMoneyPhotoUpload}
                       disabled={isUploadingMoneyPhoto}
                     />
-                    <Camera size={13} className="text-amber-800" />
+                    <Camera size={13} className="text-blue-800" />
                     <span>Take Photo</span>
                   </label>
 
                   {/* Upload Gallery Button */}
-                  <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold rounded-lg border border-amber-300 shadow-2xs cursor-pointer transition-all active:scale-95">
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-blue-100/60 text-blue-900 text-xs font-semibold rounded-lg border border-blue-300 shadow-2xs cursor-pointer transition-all active:scale-95">
                     <input
                       type="file"
                       accept="image/*"
@@ -1660,7 +1660,7 @@ export default function ConfirmDeliveryPage() {
                       onChange={handleMoneyPhotoUpload}
                       disabled={isUploadingMoneyPhoto}
                     />
-                    <ImageIcon size={13} className="text-amber-800" />
+                    <ImageIcon size={13} className="text-blue-800" />
                     <span>Gallery</span>
                   </label>
                 </div>
@@ -1668,8 +1668,8 @@ export default function ConfirmDeliveryPage() {
 
               {/* Uploading indicator */}
               {isUploadingMoneyPhoto && (
-                <div className="flex items-center gap-2 p-2 bg-amber-100/60 rounded-lg text-amber-900 text-xs mb-2">
-                  <Loader2 size={14} className="animate-spin text-amber-800" />
+                <div className="flex items-center gap-2 p-2 bg-blue-100/60 rounded-lg text-blue-900 text-xs mb-2">
+                  <Loader2 size={14} className="animate-spin text-blue-800" />
                   <span>Uploading money proof photo...</span>
                 </div>
               )}
@@ -1681,7 +1681,7 @@ export default function ConfirmDeliveryPage() {
                     <div
                       key={idx}
                       onClick={() => setPreviewMoneyPhotoUrl(url)}
-                      className="relative group aspect-square rounded-lg overflow-hidden border border-amber-300 bg-white shadow-2xs cursor-pointer hover:border-amber-400 transition-all"
+                      className="relative group aspect-square rounded-lg overflow-hidden border border-blue-300 bg-white shadow-2xs cursor-pointer hover:border-blue-400 transition-all"
                     >
                       <img
                         src={url}
@@ -1706,7 +1706,7 @@ export default function ConfirmDeliveryPage() {
                   ))}
 
                   {/* Add more button tile */}
-                  <label className="aspect-square rounded-lg border border-dashed border-amber-300 hover:border-amber-400 bg-white/70 hover:bg-amber-100/50 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all">
+                  <label className="aspect-square rounded-lg border border-dashed border-blue-300 hover:border-blue-400 bg-white/70 hover:bg-blue-100/50 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all">
                     <input
                       type="file"
                       accept="image/*"
@@ -1716,12 +1716,12 @@ export default function ConfirmDeliveryPage() {
                       onChange={handleMoneyPhotoUpload}
                       disabled={isUploadingMoneyPhoto}
                     />
-                    <Plus size={14} className="text-amber-800" />
-                    <span className="text-[9px] font-bold text-amber-800">+ Add</span>
+                    <Plus size={14} className="text-blue-800" />
+                    <span className="text-[9px] font-bold text-blue-800">+ Add</span>
                   </label>
                 </div>
               ) : (
-                <p className="text-[11px] text-amber-800/80 italic pt-0.5">
+                <p className="text-[11px] text-blue-800/80 italic pt-0.5">
                   Optional: Driver can take a photo of the cash/payment received or upload receipt here.
                 </p>
               )}
@@ -1827,7 +1827,7 @@ export default function ConfirmDeliveryPage() {
             <span className="font-semibold text-text-primary flex items-center gap-1.5">
               <span
                 className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                  rentalData.rentalType === "Monthly" ? "bg-purple-100 text-purple-700" : "bg-amber-100 text-amber-800"
+                  rentalData.rentalType === "Monthly" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-800"
                 }`}
               >
                 {rentalData.rentalType}
@@ -1882,7 +1882,7 @@ export default function ConfirmDeliveryPage() {
           <div className="flex justify-between py-1 border-b border-gray-100 items-center">
             <span className="text-text-muted">Payment Method:</span>
             <span className="font-semibold text-text-primary flex items-center gap-1.5">
-              {rentalData.paymentMethod.includes("Crypto") && <Coins size={14} className="text-amber-600" />}
+              {rentalData.paymentMethod.includes("Crypto") && <Coins size={14} className="text-blue-600" />}
               {rentalData.paymentMethod.includes("Card") && <CreditCard size={14} className="text-blue-600" />}
               {rentalData.paymentMethod.includes("Cash") && <Banknote size={14} className="text-emerald-600" />}
               <span>{rentalData.paymentMethod}</span>
@@ -2075,8 +2075,8 @@ export default function ConfirmDeliveryPage() {
     return (
       <div className="space-y-4">
         {isFutureStartDate && (
-          <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-            <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 bg-blue-50 border border-blue-300 rounded-xl flex items-start gap-2.5 text-xs text-blue-900">
+            <AlertCircle size={16} className="text-blue-600 shrink-0 mt-0.5" />
             <div>
               <span className="font-bold block">Scheduled Start Date Notice</span>
               <span>
@@ -2293,7 +2293,7 @@ export default function ConfirmDeliveryPage() {
           >
             <div className="w-full flex items-center justify-between pb-2 text-white">
               <span className="text-xs font-bold flex items-center gap-1.5">
-                <Banknote size={15} className="text-amber-400" />
+                <Banknote size={15} className="text-blue-400" />
                 <span>Money / Payment Documentation Preview</span>
               </span>
               <button

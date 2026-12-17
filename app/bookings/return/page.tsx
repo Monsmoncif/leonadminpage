@@ -1126,7 +1126,7 @@ function ReturnPageContent() {
                         <span className="font-bold text-brand text-xs">+{kmDriven.toLocaleString()} km</span>
                       </div>
                       {returnOdometer.trim() !== "" && Number(returnOdometer) < initialMileage && (
-                        <p className="text-[11px] text-amber-600 flex items-center gap-1 font-medium pt-1">
+                        <p className="text-[11px] text-blue-600 flex items-center gap-1 font-medium pt-1">
                           <AlertTriangle size={12} className="shrink-0" />
                           <span>Entered reading ({Number(returnOdometer).toLocaleString()} km) is lower than checkout baseline ({initialMileage.toLocaleString()} km).</span>
                         </p>
@@ -1187,12 +1187,12 @@ function ReturnPageContent() {
                       className="p-0 border-0 bg-transparent"
                     />
                     {returnFuelLevel < checkoutFuelLevel && (
-                      <div className="flex items-center justify-between text-xs p-2.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-900">
+                      <div className="flex items-center justify-between text-xs p-2.5 bg-blue-50 rounded-xl border border-blue-200 text-blue-900">
                         <span className="flex items-center gap-1.5 font-medium">
-                          <Fuel size={14} className="text-amber-700 shrink-0" />
+                          <Fuel size={14} className="text-blue-700 shrink-0" />
                           Fuel is lower than checkout baseline ({checkoutFuelLevel}% → {returnFuelLevel}%).
                         </span>
-                        <span className="font-bold text-amber-800 shrink-0">
+                        <span className="font-bold text-blue-800 shrink-0">
                           -{checkoutFuelLevel - returnFuelLevel}%
                         </span>
                       </div>
@@ -1836,7 +1836,7 @@ function ReturnPageContent() {
 
         {/* Mandatory Checkbox: Confirm Get All Money & Proof */}
         {!isPersonalized && (
-          <div className="p-3.5 sm:p-4 bg-amber-50/80 rounded-xl border border-amber-200 shadow-2xs">
+          <div className="p-3.5 sm:p-4 bg-blue-50/80 rounded-xl border border-blue-200 shadow-2xs">
             <label className="flex items-start gap-2.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -1845,25 +1845,25 @@ function ReturnPageContent() {
                 className="mt-0.5 w-4 h-4 rounded border-gray-300 text-brand focus:ring-brand cursor-pointer"
               />
               <div className="text-xs">
-                <span className="font-bold text-amber-950 block">
+                <span className="font-bold text-blue-950 block">
                   Confirm Get All Money (تأكيد استلام كامل المبلغ) *
                 </span>
-                <span className="text-[11px] text-amber-800 mt-0.5 block font-medium">
+                <span className="text-[11px] text-blue-800 mt-0.5 block font-medium">
                   {`I certify that all required money (${moneyBreakdownText}) has been received from the customer.`}
                 </span>
               </div>
             </label>
 
             {/* Money Photo Proof Upload */}
-            <div className="mt-3 pt-3 border-t border-amber-200/80">
+            <div className="mt-3 pt-3 border-t border-blue-200/80">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-1.5">
-                  <Banknote size={15} className="text-amber-800" />
-                  <span className="text-xs font-bold text-amber-950">
+                  <Banknote size={15} className="text-blue-800" />
+                  <span className="text-xs font-bold text-blue-950">
                     Money / Payment Proof (صورة استلام المبلغ)
                   </span>
                   {moneyPhotos.length > 0 && (
-                    <span className="bg-amber-200 text-amber-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                       {moneyPhotos.length} {moneyPhotos.length === 1 ? "photo" : "photos"}
                     </span>
                   )}
@@ -1871,7 +1871,7 @@ function ReturnPageContent() {
 
                 <div className="flex items-center gap-1.5">
                   {/* Direct Camera Button */}
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold rounded-lg border border-amber-300 shadow-2xs cursor-pointer transition-all active:scale-95">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-blue-100/60 text-blue-900 text-xs font-semibold rounded-lg border border-blue-300 shadow-2xs cursor-pointer transition-all active:scale-95">
                     <input
                       type="file"
                       accept="image/*"
@@ -1881,12 +1881,12 @@ function ReturnPageContent() {
                       onChange={handleMoneyPhotoUpload}
                       disabled={isUploadingMoneyPhoto}
                     />
-                    <Camera size={14} className="text-amber-800" />
+                    <Camera size={14} className="text-blue-800" />
                     <span>Camera</span>
                   </label>
 
                   {/* Upload Gallery Button */}
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold rounded-lg border border-amber-300 shadow-2xs cursor-pointer transition-all active:scale-95">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-blue-100/60 text-blue-900 text-xs font-semibold rounded-lg border border-blue-300 shadow-2xs cursor-pointer transition-all active:scale-95">
                     <input
                       type="file"
                       accept="image/*"
@@ -1896,7 +1896,7 @@ function ReturnPageContent() {
                       onChange={handleMoneyPhotoUpload}
                       disabled={isUploadingMoneyPhoto}
                     />
-                    <ImageIcon size={14} className="text-amber-800" />
+                    <ImageIcon size={14} className="text-blue-800" />
                     <span>Gallery</span>
                   </label>
                 </div>
@@ -1904,8 +1904,8 @@ function ReturnPageContent() {
 
               {/* Uploading indicator */}
               {isUploadingMoneyPhoto && (
-                <div className="flex items-center gap-2 p-2 bg-amber-100/60 rounded-lg text-amber-900 text-xs mb-2">
-                  <Loader2 size={14} className="animate-spin text-amber-800" />
+                <div className="flex items-center gap-2 p-2 bg-blue-100/60 rounded-lg text-blue-900 text-xs mb-2">
+                  <Loader2 size={14} className="animate-spin text-blue-800" />
                   <span>Uploading payment proof photo...</span>
                 </div>
               )}
@@ -1917,7 +1917,7 @@ function ReturnPageContent() {
                     <div
                       key={idx}
                       onClick={() => setPreviewPhotoUrl(url)}
-                      className="relative group aspect-square rounded-lg overflow-hidden border border-amber-300 bg-white shadow-2xs cursor-pointer hover:border-amber-400 transition-all"
+                      className="relative group aspect-square rounded-lg overflow-hidden border border-blue-300 bg-white shadow-2xs cursor-pointer hover:border-blue-400 transition-all"
                     >
                       <img
                         src={url}
@@ -1942,7 +1942,7 @@ function ReturnPageContent() {
                   ))}
 
                   {/* Add more button tile */}
-                  <label className="aspect-square rounded-lg border border-dashed border-amber-300 hover:border-amber-400 bg-white/70 hover:bg-amber-100/50 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all">
+                  <label className="aspect-square rounded-lg border border-dashed border-blue-300 hover:border-blue-400 bg-white/70 hover:bg-blue-100/50 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all">
                     <input
                       type="file"
                       accept="image/*"
@@ -1952,12 +1952,12 @@ function ReturnPageContent() {
                       onChange={handleMoneyPhotoUpload}
                       disabled={isUploadingMoneyPhoto}
                     />
-                    <Plus size={14} className="text-amber-800" />
-                    <span className="text-[9px] font-bold text-amber-800">+ Add</span>
+                    <Plus size={14} className="text-blue-800" />
+                    <span className="text-[9px] font-bold text-blue-800">+ Add</span>
                   </label>
                 </div>
               ) : (
-                <p className="text-[11px] text-amber-800/80 italic pt-0.5">
+                <p className="text-[11px] text-blue-800/80 italic pt-0.5">
                   Optional: Take a photo of the cash/payment received or upload receipt here.
                 </p>
               )}
@@ -2152,7 +2152,7 @@ function ReturnPageContent() {
               {isCompleted ? "Edit Vehicle Return & Settlement" : "Vehicle Return & Check-in"}
             </h1>
             {isCompleted && (
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs">
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-300 shadow-2xs">
                 Editing Completed Return #{contractNum}
               </span>
             )}

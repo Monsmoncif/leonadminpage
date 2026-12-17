@@ -1162,10 +1162,10 @@ export default function ConfirmDeliveryModal({
                       : `For ${contract.totalDays || 1} rental days`}
                   </span>
                 </div>
-                <div className="bg-amber-50 p-3.5 rounded-xl border border-amber-200">
-                  <span className="text-[11px] font-bold text-amber-800 block uppercase">Security Deposit</span>
-                  <strong className="text-lg font-black text-amber-950">AED {depositAmount}</strong>
-                  <span className="text-[10px] text-amber-700/80 block mt-0.5">Refundable guarantee</span>
+                <div className="bg-blue-50 p-3.5 rounded-xl border border-blue-200">
+                  <span className="text-[11px] font-bold text-blue-800 block uppercase">Security Deposit</span>
+                  <strong className="text-lg font-black text-blue-950">AED {depositAmount}</strong>
+                  <span className="text-[10px] text-blue-700/80 block mt-0.5">Refundable guarantee</span>
                 </div>
                 <div className="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200">
                   <span className="text-[11px] font-bold text-emerald-800 block uppercase">Total to Collect</span>
@@ -1236,7 +1236,7 @@ export default function ConfirmDeliveryModal({
               <div className={`p-3.5 rounded-xl border transition-all ${
                 isDepositConfirmed
                   ? "bg-emerald-50 border-emerald-300 text-emerald-950"
-                  : "bg-amber-50 border-amber-300 text-amber-950"
+                  : "bg-blue-50 border-blue-300 text-blue-950"
               }`}>
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
@@ -1256,15 +1256,15 @@ export default function ConfirmDeliveryModal({
                 </label>
 
                 {/* Money Photo Proof in the space left */}
-                <div className="mt-3 pt-3 border-t border-amber-200/80">
+                <div className="mt-3 pt-3 border-t border-blue-200/80">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-1.5">
-                      <Banknote size={14} className="text-amber-800" />
-                      <span className="text-xs font-bold text-amber-950">
+                      <Banknote size={14} className="text-blue-800" />
+                      <span className="text-xs font-bold text-blue-950">
                         Money / Payment Proof (صورة استلام المبلغ)
                       </span>
                       {moneyPhotos.length > 0 && (
-                        <span className="bg-amber-200 text-amber-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                        <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                           {moneyPhotos.length} {moneyPhotos.length === 1 ? "photo" : "photos"}
                         </span>
                       )}
@@ -1272,7 +1272,7 @@ export default function ConfirmDeliveryModal({
 
                     <div className="flex items-center gap-1.5">
                       {/* Direct Camera Button */}
-                      <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold rounded-lg border border-amber-300 shadow-2xs cursor-pointer transition-all active:scale-95">
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-blue-100/60 text-blue-900 text-xs font-semibold rounded-lg border border-blue-300 shadow-2xs cursor-pointer transition-all active:scale-95">
                         <input
                           type="file"
                           accept="image/*"
@@ -1282,12 +1282,12 @@ export default function ConfirmDeliveryModal({
                           onChange={handleMoneyPhotoUpload}
                           disabled={isUploadingMoneyPhoto}
                         />
-                        <Camera size={13} className="text-amber-800" />
+                        <Camera size={13} className="text-blue-800" />
                         <span>Take Photo</span>
                       </label>
 
                       {/* Upload Gallery Button */}
-                      <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold rounded-lg border border-amber-300 shadow-2xs cursor-pointer transition-all active:scale-95">
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-blue-100/60 text-blue-900 text-xs font-semibold rounded-lg border border-blue-300 shadow-2xs cursor-pointer transition-all active:scale-95">
                         <input
                           type="file"
                           accept="image/*"
@@ -1297,7 +1297,7 @@ export default function ConfirmDeliveryModal({
                           onChange={handleMoneyPhotoUpload}
                           disabled={isUploadingMoneyPhoto}
                         />
-                        <ImageIcon size={13} className="text-amber-800" />
+                        <ImageIcon size={13} className="text-blue-800" />
                         <span>Gallery</span>
                       </label>
                     </div>
@@ -1305,8 +1305,8 @@ export default function ConfirmDeliveryModal({
 
                   {/* Uploading indicator */}
                   {isUploadingMoneyPhoto && (
-                    <div className="flex items-center gap-2 p-2 bg-amber-100/60 rounded-lg text-amber-900 text-xs mb-2">
-                      <Loader2 size={14} className="animate-spin text-amber-800" />
+                    <div className="flex items-center gap-2 p-2 bg-blue-100/60 rounded-lg text-blue-900 text-xs mb-2">
+                      <Loader2 size={14} className="animate-spin text-blue-800" />
                       <span>Uploading money proof photo...</span>
                     </div>
                   )}
@@ -1318,7 +1318,7 @@ export default function ConfirmDeliveryModal({
                         <div
                           key={idx}
                           onClick={() => setPreviewMoneyPhotoUrl(url)}
-                          className="relative group aspect-square rounded-lg overflow-hidden border border-amber-300 bg-white shadow-2xs cursor-pointer hover:border-amber-400 transition-all"
+                          className="relative group aspect-square rounded-lg overflow-hidden border border-blue-300 bg-white shadow-2xs cursor-pointer hover:border-blue-400 transition-all"
                         >
                           <img
                             src={url}
@@ -1343,7 +1343,7 @@ export default function ConfirmDeliveryModal({
                       ))}
 
                       {/* Add more button tile */}
-                      <label className="aspect-square rounded-lg border border-dashed border-amber-300 hover:border-amber-400 bg-white/70 hover:bg-amber-100/50 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all">
+                      <label className="aspect-square rounded-lg border border-dashed border-blue-300 hover:border-blue-400 bg-white/70 hover:bg-blue-100/50 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all">
                         <input
                           type="file"
                           accept="image/*"
@@ -1353,12 +1353,12 @@ export default function ConfirmDeliveryModal({
                           onChange={handleMoneyPhotoUpload}
                           disabled={isUploadingMoneyPhoto}
                         />
-                        <Plus size={14} className="text-amber-800" />
-                        <span className="text-[9px] font-bold text-amber-800">+ Add</span>
+                        <Plus size={14} className="text-blue-800" />
+                        <span className="text-[9px] font-bold text-blue-800">+ Add</span>
                       </label>
                     </div>
                   ) : (
-                    <p className="text-[11px] text-amber-800/80 italic pt-0.5">
+                    <p className="text-[11px] text-blue-800/80 italic pt-0.5">
                       Optional: Driver can take a photo of the cash/payment received or upload receipt here.
                     </p>
                   )}
@@ -1721,7 +1721,7 @@ export default function ConfirmDeliveryModal({
           >
             <div className="w-full flex items-center justify-between pb-2 text-white">
               <span className="text-xs font-bold flex items-center gap-1.5">
-                <Banknote size={15} className="text-amber-400" />
+                <Banknote size={15} className="text-blue-400" />
                 <span>Money / Payment Documentation Preview</span>
               </span>
               <button

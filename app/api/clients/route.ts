@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import connectDB from "@/lib/db";
 import { Client } from "@/models/Client";
 import { Contract } from "@/models/Contract";
+import { Invoice } from "@/models/Invoice";
 
 export async function GET(req: NextRequest) {
   try {
@@ -109,9 +110,52 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    const evalDocStatus = (c: any) => {
+      const checks = [
+        { label: "Emirates ID", val: c.idExpiry },
+        { label: "Passport", val: c.passportExpiry },
+        { label: "Driving License", val: c.licenseExpiry },
+      ];
+      const expired: string[] = [];
+      const expiring: string[] = [];
+      const now = Date.now();
+      for (const chk of checks) {
+        if (!chk.val) continue;
+        const d = new Date(chk.val);
+        if (isNaN(d.getTime())) continue;
+        const days = Math.floor((d.getTime() - now) / (1000 * 60 * 60 * 24));
+        if (days < 0) expired.push(chk.label);
+        else if (days <= 30) expiring.push(chk.label);
+      }
+      return {
+        docStatus: expired.length > 0 ? "expired" : expiring.length > 0 ? "expiring" : "ok",
+        expiredDocs: expired,
+        expiringDocs: expiring,
+      };
+    };
+
+    const openBalanceMap = new Map<string, number>();
+    if (!isDriver && !skipStats && Array.isArray(clients) && clients.length > 0) {
+      const clientIds = clients.map((c: any) => c._id);
+      const openInvAgg = await Invoice.aggregate([
+        {
+          $match: {
+            clientId: { $in: clientIds },
+            remainingAmount: { $gt: 0 },
+            status: { $nin: ["Cancelled", "WrittenOff"] },
+          },
+        },
+        { $group: { _id: "$clientId", due: { $sum: "$remainingAmount" } } },
+      ]);
+      for (const row of openInvAgg) {
+        openBalanceMap.set(String(row._id), Number(row.due || 0));
+      }
+    }
+
     const responseClients = isDriver
       ? clients.map(({ phone: _p, email: _e, ...rest }: any) => ({
           ...rest,
+          ...evalDocStatus(rest),
           canDriverEdit: Boolean(
             currentUserId &&
               rest.createdByRole === "driver" &&
@@ -119,7 +163,11 @@ export async function GET(req: NextRequest) {
               !contractedDriverDraftIds.has(String(rest._id))
           ),
         }))
-      : clients;
+      : clients.map((c: any) => ({
+          ...c,
+          ...evalDocStatus(c),
+          openBalance: openBalanceMap.get(String(c._id)) || 0,
+        }));
 
     return NextResponse.json({
       clients: responseClients,

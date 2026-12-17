@@ -29,14 +29,14 @@ const variantConfig: Record<Variant, { bg: string, text: string, dot: string }> 
   active: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500" },
   ongoing: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500" },
   
-  pending: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-500" },
-  "half-day": { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-500" },
+  pending: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500" },
+  "half-day": { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500" },
   
   overdue: { bg: "bg-rose-50", text: "text-rose-700", dot: "bg-rose-500" },
   cancelled: { bg: "bg-rose-50", text: "text-rose-700", dot: "bg-rose-500" },
   "sick-leave": { bg: "bg-rose-50", text: "text-rose-700", dot: "bg-rose-500" },
   
-  maintenance: { bg: "bg-orange-50", text: "text-orange-700", dot: "bg-orange-500" },
+  maintenance: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500" },
   
   unavailable: { bg: "bg-slate-50", text: "text-slate-700", dot: "bg-slate-400" },
   draft: { bg: "bg-slate-50", text: "text-slate-700", dot: "bg-slate-400" },

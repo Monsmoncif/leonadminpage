@@ -133,7 +133,7 @@ export default function ExtendRentalModal({
         {/* ================= MODAL HEADER (MATCHES CONTRACT DETAILS MODAL) ================= */}
         <div className="px-3.5 py-2.5 sm:px-6 sm:py-4 border-b border-border/80 flex justify-between items-center bg-white shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/70 flex items-center justify-center shrink-0 shadow-2xs">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200/70 flex items-center justify-center shrink-0 shadow-2xs">
               <CalendarPlus size={20} />
             </div>
             <div className="min-w-0">
@@ -248,7 +248,7 @@ export default function ExtendRentalModal({
                       </>
                     ) : paymentMethod === "Crypto" ? (
                       <>
-                        <Coins size={13} className="text-amber-600 shrink-0" />
+                        <Coins size={13} className="text-blue-600 shrink-0" />
                         <span>Crypto (USDT)</span>
                       </>
                     ) : paymentMethod === "Card" ? (
@@ -268,7 +268,7 @@ export default function ExtendRentalModal({
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : paymentStatus === "Partial"
                       ? "bg-blue-50 text-blue-700 border-blue-200"
-                      : "bg-amber-50 text-amber-700 border-amber-200"
+                      : "bg-blue-50 text-blue-700 border-blue-200"
                   }`}>
                     {paymentStatus}
                   </span>
@@ -282,7 +282,7 @@ export default function ExtendRentalModal({
           <div className="bg-white rounded-2xl border border-border p-3.5 sm:p-5 space-y-4 shadow-2xs">
             <div className="flex items-center justify-between pb-2.5 border-b border-border/70">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-800 text-xs font-bold flex items-center justify-center shrink-0">
                   2
                 </span>
                 <div>
@@ -294,7 +294,7 @@ export default function ExtendRentalModal({
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg">
+              <span className="text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg">
                 +{extraDays} {extraDays === 1 ? "Day" : "Days"} Extension
               </span>
             </div>
@@ -463,19 +463,19 @@ export default function ExtendRentalModal({
               </div>
 
               {/* Card 2: Extension Cost */}
-              <div className="p-3 bg-amber-50/80 rounded-xl border border-amber-200 space-y-1">
+              <div className="p-3 bg-blue-50/80 rounded-xl border border-blue-200 space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-amber-900 block">
+                  <span className="text-[11px] font-bold text-blue-900 block">
                     Extension Cost Addition
                   </span>
-                  <span className="text-[9px] font-bold bg-amber-200 text-amber-800 px-1.5 py-0.5 rounded">
+                  <span className="text-[9px] font-bold bg-blue-200 text-blue-800 px-1.5 py-0.5 rounded">
                     +{extraDays}d
                   </span>
                 </div>
-                <strong className="text-base sm:text-lg font-black text-amber-700 block">
+                <strong className="text-base sm:text-lg font-black text-blue-700 block">
                   +AED {extensionCost.toFixed(2)}
                 </strong>
-                <span className="text-[10px] text-amber-700/90 block">
+                <span className="text-[10px] text-blue-700/90 block">
                   {extraDays} day{extraDays > 1 ? 's' : ''} × AED {dailyRate}/day
                 </span>
               </div>

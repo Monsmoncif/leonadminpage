@@ -1360,7 +1360,7 @@ function ConfirmHandoverPageContent() {
           </div>
 
           {/* Mandatory Checkbox: Confirm Get All Money */}
-          <div className="p-3.5 bg-amber-50/80 rounded-xl border border-amber-200">
+          <div className="p-3.5 bg-blue-50/80 rounded-xl border border-blue-200">
             <label className="flex items-start gap-2.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -1369,32 +1369,32 @@ function ConfirmHandoverPageContent() {
                 className="mt-0.5 w-4 h-4 rounded border-gray-300 text-brand focus:ring-brand cursor-pointer"
               />
               <div className="text-xs">
-                <span className="font-bold text-amber-950 block">
+                <span className="font-bold text-blue-950 block">
                   Confirm Get All Money (تأكيد استلام كامل المبلغ) *
                 </span>
-                <span className="text-[11px] text-amber-800 mt-0.5 block">
+                <span className="text-[11px] text-blue-800 mt-0.5 block">
                   I certify that all required money (The Rest of AED {collectionTotal.toLocaleString()} + Deposit of AED {depositTotal.toLocaleString()} = Total AED {grandTotal.toLocaleString()}) has been received from the customer.
                 </span>
               </div>
             </label>
 
             {/* Money Photo Proof Upload */}
-            <div className="mt-3 pt-3 border-t border-amber-200/80">
+            <div className="mt-3 pt-3 border-t border-blue-200/80">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-1.5">
-                  <Banknote size={14} className="text-amber-800" />
-                  <span className="text-xs font-bold text-amber-950">
+                  <Banknote size={14} className="text-blue-800" />
+                  <span className="text-xs font-bold text-blue-950">
                     Money / Payment Proof (صورة استلام المبلغ)
                   </span>
                   {moneyPhotos.length > 0 && (
-                    <span className="bg-amber-200 text-amber-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                       {moneyPhotos.length} {moneyPhotos.length === 1 ? "photo" : "photos"}
                     </span>
                   )}
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold rounded-lg border border-amber-300 shadow-2xs cursor-pointer transition-all active:scale-95">
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-blue-100/60 text-blue-900 text-xs font-semibold rounded-lg border border-blue-300 shadow-2xs cursor-pointer transition-all active:scale-95">
                     <input
                       type="file"
                       accept="image/*"
@@ -1404,11 +1404,11 @@ function ConfirmHandoverPageContent() {
                       onChange={handleMoneyPhotoUpload}
                       disabled={isUploadingMoneyPhoto}
                     />
-                    <Camera size={13} className="text-amber-800" />
+                    <Camera size={13} className="text-blue-800" />
                     <span>Camera</span>
                   </label>
 
-                  <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold rounded-lg border border-amber-300 shadow-2xs cursor-pointer transition-all active:scale-95">
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-blue-100/60 text-blue-900 text-xs font-semibold rounded-lg border border-blue-300 shadow-2xs cursor-pointer transition-all active:scale-95">
                     <input
                       type="file"
                       accept="image/*"
@@ -1418,15 +1418,15 @@ function ConfirmHandoverPageContent() {
                       onChange={handleMoneyPhotoUpload}
                       disabled={isUploadingMoneyPhoto}
                     />
-                    <ImageIcon size={13} className="text-amber-800" />
+                    <ImageIcon size={13} className="text-blue-800" />
                     <span>Gallery</span>
                   </label>
                 </div>
               </div>
 
               {isUploadingMoneyPhoto && (
-                <div className="flex items-center gap-2 text-xs text-amber-800 py-1">
-                  <Loader2 size={13} className="animate-spin text-amber-700" />
+                <div className="flex items-center gap-2 text-xs text-blue-800 py-1">
+                  <Loader2 size={13} className="animate-spin text-blue-700" />
                   <span>Processing payment proof photo...</span>
                 </div>
               )}
@@ -1436,7 +1436,7 @@ function ConfirmHandoverPageContent() {
                   {moneyPhotos.map((url, idx) => (
                     <div
                       key={idx}
-                      className="relative aspect-square rounded-lg overflow-hidden border border-amber-200 bg-white group shadow-2xs"
+                      className="relative aspect-square rounded-lg overflow-hidden border border-blue-200 bg-white group shadow-2xs"
                     >
                       <img
                         src={url}
@@ -1710,7 +1710,7 @@ function ConfirmHandoverPageContent() {
               {contract?.deliveryStatus === "Delivered" ? "Edit Vehicle Handover (تعديل بيانات التسليم)" : "Confirm Vehicle Handover"}
             </h1>
             {contract?.deliveryStatus === "Delivered" && (
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs">
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300 shadow-2xs">
                 Editing Handover #{contractNum}
               </span>
             )}
@@ -1868,7 +1868,7 @@ function ConfirmHandoverPageContent() {
           >
             <div className="w-full flex items-center justify-between pb-2 text-white">
               <span className="text-xs font-bold flex items-center gap-1.5">
-                <Banknote size={15} className="text-amber-400" />
+                <Banknote size={15} className="text-blue-400" />
                 <span>Money / Payment Documentation Preview</span>
               </span>
               <button

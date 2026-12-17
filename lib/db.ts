@@ -13,6 +13,12 @@ import "@/models/Inspection";
 import "@/models/Report";
 import "@/models/StoredDocument";
 import "@/models/Transaction";
+import "@/models/Counter";
+import "@/models/Invoice";
+import "@/models/Payment";
+import "@/models/ClientPaymentMethod";
+import "@/models/TollAndFineTransaction";
+import "@/models/FinanceSettings";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 

@@ -75,7 +75,7 @@ const getAvatarColor = (name: string) => {
   const colors = [
     "bg-blue-100 text-blue-700",
     "bg-emerald-100 text-emerald-700",
-    "bg-amber-100 text-amber-700",
+    "bg-blue-100 text-blue-700",
     "bg-purple-100 text-purple-700",
     "bg-rose-100 text-rose-700",
     "bg-cyan-100 text-cyan-700",
@@ -178,9 +178,9 @@ function mapContractsToEvents(contracts: any[]): BookingEvent[] {
     let startContractPill = "";
 
     if (isPreContract) {
-      startChipClass = "bg-amber-50/95 hover:bg-amber-100/90 text-amber-950 border-amber-200/90";
-      startDotClass = "bg-amber-500 animate-pulse";
-      startBadgeClass = "bg-amber-100 text-amber-800 border-amber-300/80";
+      startChipClass = "bg-blue-50/95 hover:bg-blue-100/90 text-blue-950 border-blue-200/90";
+      startDotClass = "bg-blue-500 animate-pulse";
+      startBadgeClass = "bg-blue-100 text-blue-800 border-blue-300/80";
       startTypeBadge = "Start";
       startStatusLabel = "Pre-Contract";
       startContractPill = `Pre-${displayNum}`;
@@ -282,9 +282,9 @@ function mapContractsToEvents(contracts: any[]): BookingEvent[] {
       endStatusLabel = "Overdue Return";
       endContractPill = `CON ${displayNum}`;
     } else if (isPreContract) {
-      endChipClass = "bg-orange-50/95 hover:bg-orange-100 text-orange-950 border-orange-200/90";
-      endDotClass = "bg-orange-500";
-      endBadgeClass = "bg-orange-100 text-orange-800 border-orange-300/80";
+      endChipClass = "bg-blue-50/95 hover:bg-blue-100 text-blue-950 border-blue-200/90";
+      endDotClass = "bg-blue-500";
+      endBadgeClass = "bg-blue-100 text-blue-800 border-blue-300/80";
       endTypeBadge = "Exp. End";
       endStatusLabel = "Pre-Contract";
       endContractPill = `Pre-${displayNum}`;
@@ -495,7 +495,7 @@ export default function CalendarPage() {
     { key: "all", label: "All", dot: "bg-gray-400" },
     { key: "pickup", label: "Pickups (Start)", dot: "bg-blue-500" },
     { key: "return", label: "Returns (End)", dot: "bg-purple-500" },
-    { key: "precontract", label: "Pre-Contracts", dot: "bg-amber-500" },
+    { key: "precontract", label: "Pre-Contracts", dot: "bg-blue-500" },
     { key: "contract", label: "Contracts", dot: "bg-emerald-500" },
   ] as const;
 
@@ -824,7 +824,7 @@ export default function CalendarPage() {
     <div className="space-y-4 sm:space-y-5">
       {/* ===== Dashboard-Style Welcome Header ===== */}
       <div className="bg-card rounded-2xl border border-border p-4 sm:p-6 relative overflow-hidden shadow-xs">
-        <div className="absolute top-0 right-0 w-72 h-72 bg-gradient-to-bl from-brand/5 via-orange-500/3 to-transparent rounded-full -translate-y-32 translate-x-20 pointer-events-none" />
+        <div className="absolute top-0 right-0 w-72 h-72 bg-gradient-to-bl from-brand/5 via-blue-500/3 to-transparent rounded-full -translate-y-32 translate-x-20 pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-40 h-40 bg-gradient-to-tr from-blue-500/5 to-transparent rounded-full translate-y-16 -translate-x-8 pointer-events-none" />
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 relative">
@@ -1010,12 +1010,12 @@ export default function CalendarPage() {
               Legend:
             </span>
             <span className="flex items-center gap-1.5" title="Pre-contract awaiting handover (Start)">
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse shrink-0" />
               <span>Pre-CON (Start)</span>
             </span>
             <span className="w-px h-3 bg-border shrink-0" />
             <span className="flex items-center gap-1.5" title="Pre-contract scheduled end date (End)">
-              <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
               <span>Pre-CON (End)</span>
             </span>
             <span className="w-px h-3 bg-border shrink-0" />

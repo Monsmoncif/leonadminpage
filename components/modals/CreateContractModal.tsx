@@ -1069,7 +1069,7 @@ export default function CreateContractModal({
                                 {isSelected ? (
                                   <span className="bg-brand text-white p-1 rounded-full"><CheckCircle2 size={16} /></span>
                                 ) : conflict?.reason === "Booked" ? (
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                                     Booked ({formatDateShort(conflict.startDate)} - {formatDateShort(conflict.endDate)})
                                   </span>
                                 ) : unit.status === "Maintenance" || unit.status === "Out of Service" ? (
@@ -2155,7 +2155,7 @@ export default function CreateContractModal({
                         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start sm:items-center py-2 border-b border-gray-100 gap-1.5 sm:gap-2">
                           <span className="text-text-muted font-medium">Payment Method &amp; Status:</span>
                           <span className="font-semibold text-text-primary flex flex-wrap items-center gap-1.5">
-                            {formData.paymentMethod?.includes("Crypto") && <Coins size={14} className="text-amber-600 shrink-0" />}
+                            {formData.paymentMethod?.includes("Crypto") && <Coins size={14} className="text-blue-600 shrink-0" />}
                             {formData.paymentMethod?.includes("Card") && <CreditCard size={14} className="text-blue-600 shrink-0" />}
                             {formData.paymentMethod?.includes("Cash") && <Banknote size={14} className="text-emerald-600 shrink-0" />}
                             <span>{formData.paymentMethod}</span>
@@ -2164,7 +2164,7 @@ export default function CreateContractModal({
                                 ? "bg-emerald-100 text-emerald-800" 
                                 : formData.paymentStatus === "Partial" || Number(formData.advancePayment || 0) > 0
                                 ? "bg-blue-100 text-blue-800"
-                                : "bg-amber-100 text-amber-800"
+                                : "bg-blue-100 text-blue-800"
                             }`}>
                               {formData.paymentStatus === "Paid" ? "Paid" : (Number(formData.advancePayment || 0) > 0 ? "Advance Paid (Partial)" : "Pending")}
                             </span>
