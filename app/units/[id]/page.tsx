@@ -696,12 +696,12 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
           {/* ===== Hero: Gallery + Car Title ===== */}
           <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-sm card-hover">
             {/* Gallery: Alone in one line across full width */}
-            <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] bg-gradient-to-b from-gray-50 to-gray-100/60 flex items-center justify-center overflow-hidden">
+            <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] bg-gray-100 flex items-center justify-center overflow-hidden">
               {unit.images && unit.images.length > 0 ? (
                 <img
                   src={unit.images[activeImageIndex] || unit.images[0]}
                   alt={unit.model}
-                  className="w-full h-full object-contain p-4 sm:p-6 drop-shadow-xl transition-all duration-500"
+                  className="w-full h-full object-cover object-center transition-all duration-500"
                 />
               ) : (
                 <div className="flex flex-col items-center gap-2.5 sm:gap-3 text-gray-300">

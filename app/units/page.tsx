@@ -99,23 +99,17 @@ function UnitThumbnail({ unit }: { unit: any }) {
   const showImg = Boolean(firstImage && !hasError);
 
   return (
-    <div className="relative w-24 h-16 sm:w-28 sm:h-[70px] rounded-xl bg-gradient-to-br from-slate-100 via-gray-50 to-gray-100 border border-border/80 flex items-center justify-center shrink-0 overflow-hidden shadow-xs ring-1 ring-black/[0.04] group">
+    <div className="relative w-24 h-16 sm:w-28 sm:h-[70px] rounded-xl bg-gray-100 border border-border/80 flex items-center justify-center shrink-0 overflow-hidden shadow-xs ring-1 ring-black/[0.04] group">
       {showImg && firstImage ? (
         <>
           <img
             src={firstImage}
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover scale-110 blur-md opacity-35"
-          />
-          <img
-            src={firstImage}
             alt={`${unit.make || ""} ${unit.model || ""}`.trim() || "Vehicle"}
             onError={() => setHasError(true)}
-            className="relative z-10 w-full h-full object-contain p-0.5 transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
           />
           {photoCount > 1 && (
-            <span className="absolute bottom-1 right-1 z-20 px-1.5 py-0.2 rounded bg-black/60 text-white text-[9px] font-bold leading-tight">
+            <span className="absolute bottom-1 right-1 z-20 px-1.5 py-0.5 rounded-md bg-black/65 text-white text-[9px] font-bold leading-tight">
               +{photoCount - 1}
             </span>
           )}
