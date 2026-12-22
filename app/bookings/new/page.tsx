@@ -42,6 +42,7 @@ import { getClientCache, setClientCache, invalidateClientCache } from "@/lib/cli
 import { matchesUnitSearch } from "@/lib/unit-search";
 import { ExecutiveCarIcon } from "@/components/icons/ExecutiveCarIcon";
 import StatusBadge from "@/components/ui/StatusBadge";
+import TimeSelect from "@/components/ui/TimeSelect";
 import { useToast } from "@/components/providers/ToastProvider";
 import CreateClientModal from "@/components/modals/CreateClientModal";
 import CreateCompanyModal from "@/components/modals/CreateCompanyModal";
@@ -2284,7 +2285,7 @@ function NewRentalAdminPageContent() {
               <Calendar size={16} className="text-brand" /> Dates &amp; Logistics (المواعيد واللوجستيات)
             </h3>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
               {/* Start Date */}
               <div>
                 <label className="text-xs font-semibold text-text-secondary flex items-center justify-between gap-1 mb-1 whitespace-nowrap">
@@ -2332,16 +2333,12 @@ function NewRentalAdminPageContent() {
                   </span>
                 </label>
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <div className="relative flex-1 min-w-0">
-                    <Clock size={14} className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-                    <input 
-                      type="text" 
-                      value={rentalData.checkoutTime} 
-                      onChange={e => setRentalData(prev => applyTimeChange(prev, { checkoutTime: e.target.value }))} 
-                      placeholder="e.g. 10:00 AM"
-                      className="w-full p-2.5 pl-8 sm:pl-9 rounded-xl border border-border bg-white text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none font-medium text-text-primary" 
-                    />
-                  </div>
+                  <TimeSelect
+                    ariaLabel="Checkout Time"
+                    value={rentalData.checkoutTime}
+                    onChange={(val) => setRentalData(prev => applyTimeChange(prev, { checkoutTime: val }))}
+                    emptyLabel="Select time"
+                  />
                   <button
                     type="button"
                     onClick={() => setRentalData(prev => applyTimeChange(prev, { checkoutTime: getCurrentFormattedTime() }))}
@@ -2393,16 +2390,13 @@ function NewRentalAdminPageContent() {
                   </span>
                 </label>
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <div className="relative flex-1 min-w-0">
-                    <Clock size={14} className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-                    <input 
-                      type="text" 
-                      value={rentalData.checkinTime} 
-                      onChange={e => setRentalData(prev => applyTimeChange(prev, { checkinTime: e.target.value }))} 
-                      placeholder={rentalData.checkoutTime || "e.g. 10:00 AM"}
-                      className="w-full p-2.5 pl-8 sm:pl-9 rounded-xl border border-border bg-white text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none font-medium text-text-primary" 
-                    />
-                  </div>
+                  <TimeSelect
+                    ariaLabel="Return Time"
+                    value={rentalData.checkinTime}
+                    onChange={(val) => setRentalData(prev => applyTimeChange(prev, { checkinTime: val }))}
+                    allowEmpty
+                    fallbackTime={rentalData.checkoutTime || "10:00 AM"}
+                  />
                   <button
                     type="button"
                     onClick={() => setRentalData(prev => applyTimeChange(prev, { checkinTime: prev.checkoutTime || getCurrentFormattedTime() }))}
@@ -3348,7 +3342,7 @@ function NewRentalAdminPageContent() {
               <span>Booking Dates (تواريخ الحجز)</span>
             </h3>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
               {/* Start Date */}
               <div>
                 <label className="text-xs font-semibold text-text-secondary flex items-center justify-between gap-1 mb-1 whitespace-nowrap">
@@ -3384,16 +3378,12 @@ function NewRentalAdminPageContent() {
                   <span className="text-[11px] text-text-muted font-normal shrink-0">(وقت الاستلام)</span>
                 </label>
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <div className="relative flex-1 min-w-0">
-                    <Clock size={14} className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-                    <input
-                      type="text"
-                      value={rentalData.checkoutTime}
-                      onChange={(e) => setRentalData(prev => applyTimeChange(prev, { checkoutTime: e.target.value }))}
-                      placeholder="e.g. 10:00 AM"
-                      className="w-full p-2.5 pl-8 sm:pl-9 rounded-xl border border-border bg-white text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none font-medium text-text-primary"
-                    />
-                  </div>
+                  <TimeSelect
+                    ariaLabel="Checkout Time"
+                    value={rentalData.checkoutTime}
+                    onChange={(val) => setRentalData(prev => applyTimeChange(prev, { checkoutTime: val }))}
+                    emptyLabel="Select time"
+                  />
                   <button
                     type="button"
                     onClick={() => setRentalData(prev => applyTimeChange(prev, { checkoutTime: getCurrentFormattedTime() }))}
@@ -3437,16 +3427,13 @@ function NewRentalAdminPageContent() {
                   <span className="text-[11px] text-text-muted font-normal shrink-0">(وقت الإرجاع المتوقع)</span>
                 </label>
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <div className="relative flex-1 min-w-0">
-                    <Clock size={14} className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-                    <input
-                      type="text"
-                      value={rentalData.checkinTime}
-                      onChange={(e) => setRentalData(prev => applyTimeChange(prev, { checkinTime: e.target.value }))}
-                      placeholder={rentalData.checkoutTime || "e.g. 10:00 AM"}
-                      className="w-full p-2.5 pl-8 sm:pl-9 rounded-xl border border-border bg-white text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none font-medium text-text-primary"
-                    />
-                  </div>
+                  <TimeSelect
+                    ariaLabel="Return Time"
+                    value={rentalData.checkinTime}
+                    onChange={(val) => setRentalData(prev => applyTimeChange(prev, { checkinTime: val }))}
+                    allowEmpty
+                    fallbackTime={rentalData.checkoutTime || "10:00 AM"}
+                  />
                   <button
                     type="button"
                     onClick={() => setRentalData(prev => applyTimeChange(prev, { checkinTime: prev.checkoutTime || getCurrentFormattedTime() }))}

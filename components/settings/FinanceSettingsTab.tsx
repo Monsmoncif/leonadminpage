@@ -144,7 +144,7 @@ export default function FinanceSettingsTab() {
               checked={settings.vatEnabled !== false}
               onChange={(e) => setSettings({ ...settings, vatEnabled: e.target.checked })}
             />
-            Enable UAE 5% VAT on Rental & Admin Fees
+            Enable UAE 5% VAT on Rental &amp; Admin Fees
           </label>
           <label className="flex items-center gap-2 text-xs font-semibold text-text-primary cursor-pointer">
             <input
@@ -154,6 +154,48 @@ export default function FinanceSettingsTab() {
             />
             Auto-Notify Customer Before Saved Card Charge
           </label>
+          <label className="flex items-center gap-2 text-xs font-semibold text-text-primary cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings.autoSyncEnabled !== false}
+              onChange={(e) => setSettings({ ...settings, autoSyncEnabled: e.target.checked })}
+            />
+            Auto-Sync RTA TARS API in Background
+          </label>
+          <label className="flex items-center gap-2 text-xs font-semibold text-text-primary cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(settings.autoInvoiceOnSync)}
+              onChange={(e) => setSettings({ ...settings, autoInvoiceOnSync: e.target.checked })}
+            />
+            Auto-Invoice &amp; Notify Customer When Live Sync Matches a Fine
+          </label>
+        </div>
+
+        {/* RTA TARS Branch & Employee Identifiers */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-border">
+          <div>
+            <label className="block text-xs font-semibold text-text-primary mb-1">
+              RTA TARS Branch Code <span className="text-text-muted font-normal">(Optional)</span>
+            </label>
+            <input
+              value={settings.rtaTarsBranchCode || ""}
+              onChange={(e) => setSettings({ ...settings, rtaTarsBranchCode: e.target.value })}
+              placeholder="Provided by RTA after TARS onboarding"
+              className="w-full h-9 px-3 text-sm font-mono border border-border rounded-xl bg-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-text-primary mb-1">
+              RTA TARS Employee DID <span className="text-text-muted font-normal">(Optional)</span>
+            </label>
+            <input
+              value={settings.rtaTarsEmployeeDid || ""}
+              onChange={(e) => setSettings({ ...settings, rtaTarsEmployeeDid: e.target.value })}
+              placeholder="Authorized RTA employee DID"
+              className="w-full h-9 px-3 text-sm font-mono border border-border rounded-xl bg-white"
+            />
+          </div>
         </div>
 
         {/* Tolls & Fines Rules */}
@@ -211,7 +253,7 @@ export default function FinanceSettingsTab() {
           <div>
             <h3 className="text-base font-bold text-text-primary">API Integration Status (Environment Keys)</h3>
             <p className="text-xs text-text-muted">
-              Add keys inside `.env` (or server environment) and restart to activate live connections. CSV & manual workflows remain active anytime.
+              Add keys inside `.env` (or server environment) and restart to activate live API connections. Direct Excel (.xlsx/.xls) &amp; CSV auto-import works immediately for Salik, Darb, RTA, and Dubai Police.
             </p>
           </div>
         </div>
@@ -221,15 +263,22 @@ export default function FinanceSettingsTab() {
             <div key={c.key} className="p-4 rounded-xl border border-border bg-white space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-zinc-900">{c.provider}</span>
-                {c.connected ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
-                    <ShieldCheck size={11} /> Connected
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[10px] font-bold">
-                    <AlertCircle size={11} /> Ready for Keys
-                  </span>
-                )}
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {c.excelImportActive && !c.connected && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                      <CheckCircle2 size={11} /> Excel/CSV Active
+                    </span>
+                  )}
+                  {c.connected ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                      <ShieldCheck size={11} /> Live API
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 text-[10px] font-bold">
+                      <AlertCircle size={11} /> {c.key === "salik" ? "API Optional" : "Ready for Keys"}
+                    </span>
+                  )}
+                </div>
               </div>
               <p className="text-[11px] text-zinc-500">{c.description}</p>
               <div className="text-[10px] font-mono text-zinc-600 bg-zinc-50 border border-zinc-100 rounded p-2 break-all">

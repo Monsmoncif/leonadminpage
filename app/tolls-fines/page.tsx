@@ -74,6 +74,11 @@ export default function TollsAndFinesPage() {
 
   // Modals
   const [showCsvModal, setShowCsvModal] = useState(false);
+  const [importMode, setImportMode] = useState<"file" | "paste">("file");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [authorityHint, setAuthorityHint] = useState<string>("auto");
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [csvText, setCsvText] = useState(
     "Authority,Category,Reference,Plate,Date,Time,Location,Description,Amount,KnowledgeFee\nRTA,Fine,RTA-774810,X 51341,2026-12-01,14:25,Sheikh Zayed Rd,Exceeding speed limit by 20 km/h,300,20\nSalik,Toll,SLK-99302,X 51341,2026-12-01,15:10,Al Barsha Gate,Salik Gate Crossing,4,0"
   );
@@ -159,22 +164,46 @@ export default function TollsAndFinesPage() {
 
   const handleCsvImport = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (importMode === "file" && !selectedFile) {
+      toast.error("Please choose an Excel (.xlsx, .xls) or CSV file first.");
+      return;
+    }
+    if (importMode === "paste" && !csvText.trim()) {
+      toast.error("Please paste CSV rows first.");
+      return;
+    }
+
     setImporting(true);
     try {
-      const res = await fetch("/api/tolls-fines/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ csvText }),
-      });
+      let res: Response;
+      if (importMode === "file" && selectedFile) {
+        const fd = new FormData();
+        fd.append("file", selectedFile);
+        fd.append("authorityHint", authorityHint);
+        res = await fetch("/api/tolls-fines/import", {
+          method: "POST",
+          body: fd,
+        });
+      } else {
+        res = await fetch("/api/tolls-fines/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ csvText, authorityHint }),
+        });
+      }
+
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(json.error || "Import failed");
         return;
       }
+      const portalTag = json.detectedPortal ? ` [${json.detectedPortal}]` : "";
       toast.success(
-        `Imported ${json.inserted} record(s) (${json.matchedCount} matched, ${json.skippedDuplicates} duplicates skipped).`
+        `Imported ${json.inserted} record(s)${portalTag} (${json.matchedCount} matched to contracts, ${json.skippedDuplicates} duplicates skipped).`
       );
       setShowCsvModal(false);
+      setSelectedFile(null);
+      setAuthorityHint("auto");
       await load();
     } finally {
       setImporting(false);
@@ -297,11 +326,14 @@ export default function TollsAndFinesPage() {
 
           <button
             type="button"
-            onClick={() => setShowCsvModal(true)}
+            onClick={() => {
+              setImportMode("file");
+              setShowCsvModal(true);
+            }}
             className="flex items-center justify-center gap-1.5 bg-white hover:bg-gray-50 text-text-secondary border border-border px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm shadow-xs transition-all cursor-pointer"
           >
-            <Upload size={15} className="text-text-muted" />
-            <span>Import CSV</span>
+            <FileSpreadsheet size={15} className="text-emerald-600" />
+            <span>Import Excel / CSV</span>
           </button>
 
           <button
@@ -739,7 +771,7 @@ export default function TollsAndFinesPage() {
         </div>
       </div>
 
-      {/* ===== CSV Import Modal ===== */}
+      {/* ===== Excel / CSV Import Modal ===== */}
       {showCsvModal && (
         <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
           <form
@@ -748,35 +780,163 @@ export default function TollsAndFinesPage() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base sm:text-lg font-bold text-text-primary flex items-center gap-2">
-                <FileSpreadsheet size={18} className="text-emerald-600" />
-                Import RTA / Salik / Darb / Dubai Police CSV
+                <FileSpreadsheet size={19} className="text-emerald-600" />
+                Import UAE Portal Excel / CSV
               </h3>
               <button
                 type="button"
-                onClick={() => setShowCsvModal(false)}
+                onClick={() => {
+                  setShowCsvModal(false);
+                  setSelectedFile(null);
+                }}
                 className="p-1 text-text-muted hover:text-text-primary rounded-lg cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
-            <p className="text-xs text-text-secondary">
-              Upload or paste CSV rows exported from government portals. Plate numbers and timestamps are matched automatically to active or returned contracts.
+
+            <p className="text-xs text-text-secondary leading-relaxed">
+              Upload official <strong>Excel (.xlsx / .xls)</strong> or <strong>CSV</strong> exports straight from{" "}
+              <strong>Salik Business Portal</strong>, <strong>Darb Abu Dhabi</strong>, <strong>RTA</strong>, or{" "}
+              <strong>Dubai Police / EVG</strong>. Headers, banner rows, plate codes, and timestamps are detected automatically and matched to contracts.
             </p>
-            <input
-              type="file"
-              accept=".csv,.txt"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (file) setCsvText(await file.text());
-              }}
-              className="text-xs text-text-secondary"
-            />
-            <textarea
-              rows={7}
-              value={csvText}
-              onChange={(e) => setCsvText(e.target.value)}
-              className="w-full p-3 text-xs font-mono border border-border rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
-            />
+
+            {/* Mode Switcher + Portal Preset */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="inline-flex p-1 bg-gray-100 rounded-xl w-fit">
+                <button
+                  type="button"
+                  onClick={() => setImportMode("file")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    importMode === "file"
+                      ? "bg-white text-text-primary shadow-xs"
+                      : "text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  Upload Excel / CSV File
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImportMode("paste")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    importMode === "paste"
+                      ? "bg-white text-text-primary shadow-xs"
+                      : "text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  Paste CSV Text
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-semibold text-text-secondary whitespace-nowrap">
+                  Portal:
+                </label>
+                <select
+                  value={authorityHint}
+                  onChange={(e) => setAuthorityHint(e.target.value)}
+                  className="h-9 px-2.5 text-xs font-medium border border-border rounded-xl bg-white text-text-primary focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+                >
+                  <option value="auto">Auto-Detect (Recommended)</option>
+                  <option value="Salik">Salik Business Portal (Dubai)</option>
+                  <option value="Darb">Darb Toll Portal (Abu Dhabi)</option>
+                  <option value="RTA">RTA Dubai Fines</option>
+                  <option value="Dubai Police">Dubai Police / EVG</option>
+                  <option value="Parkin">Parkin / Mawaqif Parking</option>
+                </select>
+              </div>
+            </div>
+
+            {importMode === "file" ? (
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingFile(true);
+                }}
+                onDragLeave={() => setIsDraggingFile(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingFile(false);
+                  const dropped = e.dataTransfer.files?.[0];
+                  if (dropped) setSelectedFile(dropped);
+                }}
+                onClick={() => fileInputRef.current?.click()}
+                className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all cursor-pointer ${
+                  isDraggingFile
+                    ? "border-brand bg-brand/5"
+                    : selectedFile
+                    ? "border-emerald-300 bg-emerald-50/40"
+                    : "border-border bg-gray-50/60 hover:border-brand/50 hover:bg-gray-50"
+                }`}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".xlsx,.xls,.csv,.txt"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setSelectedFile(file);
+                  }}
+                  className="hidden"
+                />
+
+                {selectedFile ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                      <FileSpreadsheet size={22} />
+                    </div>
+                    <p className="text-sm font-bold text-text-primary break-all">
+                      {selectedFile.name}
+                    </p>
+                    <p className="text-xs text-text-muted">
+                      {(selectedFile.size / 1024).toFixed(1)} KB • Ready to parse &amp; match
+                    </p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedFile(null);
+                        if (fileInputRef.current) fileInputRef.current.value = "";
+                      }}
+                      className="mt-1 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                    >
+                      Remove file
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                      <Upload size={20} />
+                    </div>
+                    <p className="text-sm font-semibold text-text-primary">
+                      Drop your Salik, Darb, RTA, or Dubai Police file here
+                    </p>
+                    <p className="text-xs text-text-muted">
+                      or click to browse from your computer
+                    </p>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                        .XLSX
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                        .XLS
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">
+                        .CSV
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <textarea
+                rows={7}
+                value={csvText}
+                onChange={(e) => setCsvText(e.target.value)}
+                className="w-full p-3 text-xs font-mono border border-border rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+              />
+            )}
+
             <div className="flex items-center justify-between gap-2 pt-1">
               <button
                 type="button"
@@ -791,14 +951,17 @@ export default function TollsAndFinesPage() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowCsvModal(false)}
+                  onClick={() => {
+                    setShowCsvModal(false);
+                    setSelectedFile(null);
+                  }}
                   className="px-4 py-2 text-xs sm:text-sm font-semibold text-text-secondary border border-border rounded-xl hover:bg-gray-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={importing}
+                  disabled={importing || (importMode === "file" && !selectedFile)}
                   className="px-4 py-2 text-xs sm:text-sm font-semibold bg-brand hover:bg-brand-dark text-white rounded-xl cursor-pointer disabled:opacity-50"
                 >
                   {importing ? "Importing..." : "Import & Auto-Match"}

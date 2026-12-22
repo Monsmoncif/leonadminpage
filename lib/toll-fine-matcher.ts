@@ -30,23 +30,27 @@ export function combineDubaiDateTime(dateInput: Date | string, timeStr?: string,
   }
   let hours = defaultHour;
   let minutes = defaultMin;
+  let seconds = 0;
 
   if (timeStr && typeof timeStr === "string") {
-    const m = timeStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+    const m = timeStr.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
     if (m) {
       let h = parseInt(m[1], 10);
       const min = parseInt(m[2], 10);
-      const ampm = m[3]?.toUpperCase();
+      const sec = m[3] ? parseInt(m[3], 10) : 0;
+      const ampm = m[4]?.toUpperCase();
       if (ampm === "PM" && h < 12) h += 12;
       if (ampm === "AM" && h === 12) h = 0;
       hours = h;
       minutes = min;
+      seconds = sec;
     }
   }
 
   const hh = String(hours).padStart(2, "0");
   const mm = String(minutes).padStart(2, "0");
-  return new Date(`${ymd}T${hh}:${mm}:00+04:00`);
+  const ss = String(seconds).padStart(2, "0");
+  return new Date(`${ymd}T${hh}:${mm}:${ss}+04:00`);
 }
 
 export interface ContractRentalWindow {
@@ -232,6 +236,17 @@ export interface ParsedTollFineCsvRow {
   rawPayload: Record<string, any>;
 }
 
+export interface ParseTollsOptions {
+  authorityHint?: TrafficAuthority | "auto";
+  fileName?: string;
+}
+
+export interface ParseTollsResult {
+  rows: ParsedTollFineCsvRow[];
+  detectedPortal: TrafficAuthority | "Mixed";
+  headerRowIndex: number;
+}
+
 const VALID_AUTHORITIES: TrafficAuthority[] = [
   "RTA",
   "Dubai Police",
@@ -244,31 +259,241 @@ const VALID_AUTHORITIES: TrafficAuthority[] = [
   "Mawaqif",
 ];
 
-function normalizeAuthority(raw: string): TrafficAuthority {
+const SALIK_GATE_KEYWORDS = [
+  "al barsha",
+  "barsha",
+  "al garhoud",
+  "garhoud",
+  "al maktoum",
+  "maktoum",
+  "al mamzar",
+  "mamzar",
+  "al safa",
+  "safa",
+  "business bay",
+  "airport tunnel",
+  "jebel ali",
+  "البرشاء",
+  "القرهود",
+  "آل مكتوم",
+  "الممزر",
+  "الصفا",
+  "الخليج التجاري",
+  "نفق المطار",
+  "جبل علي",
+];
+
+const DARB_GATE_KEYWORDS = [
+  "sheikh zayed bridge",
+  "sheikh khalifa bridge",
+  "al maqta",
+  "maqta",
+  "mussafah",
+  "musaffah",
+  "جسر الشيخ زايد",
+  "جسر الشيخ خليفة",
+  "المقطع",
+  "مصفح",
+];
+
+const MONTH_ABBR: Record<string, number> = {
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  sept: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
+};
+
+function toWesternDigits(input: string): string {
+  return input
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
+}
+
+function cellToString(val: unknown): string {
+  if (val === null || val === undefined) return "";
+  if (val instanceof Date) return val.toISOString();
+  return toWesternDigits(String(val)).trim();
+}
+
+function normalizeHeaderKey(val: unknown): string {
+  return cellToString(val)
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0600-\u06ff]/g, "");
+}
+
+function normalizeAuthorityStrict(raw: string): TrafficAuthority | null {
   const s = (raw || "").trim().toLowerCase();
+  if (!s) return null;
   if (s.includes("salik") || s.includes("سالك")) return "Salik";
   if (s.includes("darb") || s.includes("درب")) return "Darb";
   if (s.includes("dubai police") || s.includes("شرطة دبي")) return "Dubai Police";
-  if (s.includes("abu dhabi") || s.includes("أبوظبي")) return "Abu Dhabi Police";
+  if (s.includes("abu dhabi police") || s.includes("abu dhabi") || s.includes("أبوظبي") || s.includes("ابوظبي")) {
+    return "Abu Dhabi Police";
+  }
   if (s.includes("sharjah") || s.includes("الشارقة")) return "Sharjah Police";
   if (s.includes("ajman") || s.includes("عجمان")) return "Ajman Police";
-  if (s.includes("parkin")) return "Parkin";
+  if (s.includes("parkin") || s.includes("باركن")) return "Parkin";
   if (s.includes("mawaqif") || s.includes("مواقف")) return "Mawaqif";
-  if (s.includes("rta")) return "RTA";
-  return VALID_AUTHORITIES.find((a) => a.toLowerCase() === s) || "RTA";
+  if (s === "rta" || s.includes("rta") || s.includes("هيئة الطرق")) return "RTA";
+  return VALID_AUTHORITIES.find((a) => a.toLowerCase() === s) || null;
 }
 
-function inferCategory(rawCat: string, authority: TrafficAuthority): TrafficCategory {
-  const s = (rawCat || "").trim().toLowerCase();
-  if (s.includes("toll") || s.includes("salik") || s.includes("darb")) return "Toll";
-  if (s.includes("park")) return "Parking";
-  if (s.includes("fine") || s.includes("viol")) return "Fine";
+function detectAuthorityFromGateOrText(text: string): TrafficAuthority | null {
+  const s = (text || "").trim().toLowerCase();
+  if (!s) return null;
+  if (SALIK_GATE_KEYWORDS.some((kw) => s.includes(kw))) return "Salik";
+  if (DARB_GATE_KEYWORDS.some((kw) => s.includes(kw))) return "Darb";
+  if (s.includes("salik") || s.includes("سالك") || /\bslk[-_]/i.test(s)) return "Salik";
+  if (s.includes("darb") || s.includes("درب") || /\bdrb[-_]/i.test(s)) return "Darb";
+  if (s.includes("parkin") || s.includes("باركن")) return "Parkin";
+  if (s.includes("mawaqif") || s.includes("مواقف")) return "Mawaqif";
+  if (s.includes("dubai police") || s.includes("شرطة دبي")) return "Dubai Police";
+  return null;
+}
+
+function inferCategory(rawCat: string, authority: TrafficAuthority, hintText = ""): TrafficCategory {
+  const s = `${rawCat || ""} ${hintText || ""}`.trim().toLowerCase();
+  if (s.includes("toll") || s.includes("salik") || s.includes("darb") || s.includes("عبور") || s.includes("بوابة")) {
+    return "Toll";
+  }
+  if (s.includes("park") || s.includes("موقف") || s.includes("مواقف")) return "Parking";
+  if (s.includes("fine") || s.includes("viol") || s.includes("ticket") || s.includes("مخالفة")) return "Fine";
   if (authority === "Salik" || authority === "Darb") return "Toll";
   if (authority === "Parkin" || authority === "Mawaqif") return "Parking";
   return "Fine";
 }
 
-function splitCsvLine(line: string): string[] {
+function parseExcelSerialTime(val: unknown): string {
+  if (typeof val === "number" && val >= 0 && val < 1) {
+    const totalSeconds = Math.round(val * 86400);
+    const hh = Math.floor(totalSeconds / 3600) % 24;
+    const mm = Math.floor((totalSeconds % 3600) / 60);
+    const ss = totalSeconds % 60;
+    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+  }
+  return cellToString(val);
+}
+
+/**
+ * Parses UAE portal dates/times (Excel serials, DD/MM/YYYY, DD-MMM-YYYY, YYYY-MM-DD, ISO)
+ * preserving Asia/Dubai (+04:00) wall-clock accuracy.
+ */
+function parseUaeDateTime(dateRaw: unknown, timeRaw: unknown): Date {
+  const timeStr = parseExcelSerialTime(timeRaw);
+
+  // 1. Excel serial date (numeric days since 1899-12-30; preserves wall-clock Dubai time)
+  if (typeof dateRaw === "number" && Number.isFinite(dateRaw) && dateRaw >= 20000 && dateRaw < 100000) {
+    const wholeDays = Math.floor(dateRaw);
+    const frac = dateRaw - wholeDays;
+    const utcMs = Math.round((wholeDays - 25569) * 86400 * 1000);
+    const d = new Date(utcMs);
+    const ymd = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(
+      d.getUTCDate()
+    ).padStart(2, "0")}`;
+
+    if (timeStr) {
+      return combineDubaiDateTime(ymd, timeStr);
+    }
+    if (frac > 0.00001) {
+      return combineDubaiDateTime(ymd, parseExcelSerialTime(frac));
+    }
+    return combineDubaiDateTime(ymd, "12:00");
+  }
+
+  // 2. Native JS Date object
+  if (dateRaw instanceof Date && !isNaN(dateRaw.getTime())) {
+    if (timeStr) {
+      return combineDubaiDateTime(dateRaw, timeStr);
+    }
+    return dateRaw;
+  }
+
+  const raw = cellToString(dateRaw);
+  if (!raw) return new Date();
+
+  // Numeric string Excel serial (e.g. "46357" or "46357.5")
+  if (/^\d{5}(\.\d+)?$/.test(raw)) {
+    return parseUaeDateTime(parseFloat(raw), timeRaw);
+  }
+
+  // 3. Explicit ISO with timezone offset or Z
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+    const parsed = new Date(raw);
+    if (!isNaN(parsed.getTime())) return parsed;
+  }
+
+  // 4. YYYY-MM-DD or YYYY/MM/DD with optional inline time
+  const ymdMatch = raw.match(
+    /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?))?$/i
+  );
+  if (ymdMatch) {
+    const ymd = `${ymdMatch[1]}-${ymdMatch[2].padStart(2, "0")}-${ymdMatch[3].padStart(2, "0")}`;
+    const effTime = timeStr || ymdMatch[4] || "";
+    return combineDubaiDateTime(ymd, effTime || "12:00");
+  }
+
+  // 5. Standard UAE DD/MM/YYYY or DD-MM-YYYY (with optional inline time)
+  const dmyMatch = raw.match(
+    /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})(?:[T\s]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?))?$/i
+  );
+  if (dmyMatch) {
+    let p1 = parseInt(dmyMatch[1], 10);
+    let p2 = parseInt(dmyMatch[2], 10);
+    let yr = parseInt(dmyMatch[3], 10);
+    if (yr < 100) yr += 2000;
+    // UAE uses DD/MM/YYYY; only swap if p2 > 12 and p1 <= 12 (explicit US export)
+    let day = p1;
+    let month = p2;
+    if (p2 > 12 && p1 <= 12) {
+      month = p1;
+      day = p2;
+    }
+    const ymd = `${yr}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const effTime = timeStr || dmyMatch[4] || "";
+    return combineDubaiDateTime(ymd, effTime || "12:00");
+  }
+
+  // 6. DD-MMM-YYYY or DD MMM YYYY (common in Salik Business statements, e.g. "01-Dec-2026")
+  const dMonYMatch = raw.match(
+    /^(\d{1,2})[\s/-]+([A-Za-z]{3,9})[\s/,-]+(\d{2,4})(?:[T\s]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?))?$/i
+  );
+  if (dMonYMatch) {
+    const day = parseInt(dMonYMatch[1], 10);
+    const monKey = dMonYMatch[2].toLowerCase().slice(0, 4);
+    const mon = MONTH_ABBR[monKey] || MONTH_ABBR[monKey.slice(0, 3)];
+    let yr = parseInt(dMonYMatch[3], 10);
+    if (yr < 100) yr += 2000;
+    if (mon) {
+      const ymd = `${yr}-${String(mon).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const effTime = timeStr || dMonYMatch[4] || "";
+      return combineDubaiDateTime(ymd, effTime || "12:00");
+    }
+  }
+
+  // 7. Generic fallback
+  const fallback = new Date(timeStr ? `${raw} ${timeStr}` : raw);
+  return isNaN(fallback.getTime()) ? new Date() : fallback;
+}
+
+function parseAmountNumber(val: unknown): number {
+  if (typeof val === "number" && Number.isFinite(val)) return Math.abs(val);
+  const s = cellToString(val).replace(/,/g, "");
+  const m = s.match(/-?\d+(?:\.\d+)?/);
+  if (!m) return 0;
+  const n = parseFloat(m[0]);
+  return Number.isFinite(n) ? Math.abs(n) : 0;
+}
+
+function splitCsvLine(line: string, delimiter = ","): string[] {
   const out: string[] = [];
   let cur = "";
   let inQuotes = false;
@@ -281,7 +506,7 @@ function splitCsvLine(line: string): string[] {
       } else {
         inQuotes = !inQuotes;
       }
-    } else if (ch === "," && !inQuotes) {
+    } else if (ch === delimiter && !inQuotes) {
       out.push(cur.trim());
       cur = "";
     } else {
@@ -292,64 +517,369 @@ function splitCsvLine(line: string): string[] {
   return out;
 }
 
+function detectHeaderRowIndex(tableRows: unknown[][]): number {
+  const limit = Math.min(20, tableRows.length);
+  let bestIdx = 0;
+  let bestScore = -1;
+
+  for (let i = 0; i < limit; i++) {
+    const row = tableRows[i];
+    if (!Array.isArray(row) || row.length < 2) continue;
+    const normCells = row.map(normalizeHeaderKey).filter(Boolean);
+    if (normCells.length < 2) continue;
+
+    let score = 0;
+    if (
+      normCells.some(
+        (c) =>
+          c.includes("plate") ||
+          c.includes("لوحة") ||
+          c.includes("رقمالمركبة")
+      )
+    ) {
+      score += 4;
+    }
+    if (
+      normCells.some(
+        (c) =>
+          c.includes("date") ||
+          c.includes("datetime") ||
+          c.includes("timestamp") ||
+          c.includes("occurred") ||
+          c.includes("تاريخ")
+      )
+    ) {
+      score += 3;
+    }
+    if (
+      normCells.some(
+        (c) =>
+          c.includes("amount") ||
+          c.includes("fee") ||
+          c.includes("cost") ||
+          c.includes("tariff") ||
+          c.includes("مبلغ") ||
+          c.includes("رسوم")
+      )
+    ) {
+      score += 2;
+    }
+    if (
+      normCells.some(
+        (c) =>
+          c.includes("gate") ||
+          c.includes("tagnumber") ||
+          c.includes("ticket") ||
+          c.includes("fine") ||
+          c.includes("violation") ||
+          c.includes("authority") ||
+          c.includes("بوابة") ||
+          c.includes("مخالفة")
+      )
+    ) {
+      score += 2;
+    }
+    if (normCells.length >= 4) score += 1;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = i;
+    }
+  }
+
+  return bestScore >= 4 ? bestIdx : 0;
+}
+
+function findHeaderIndex(
+  headers: string[],
+  includeKeys: string[],
+  excludeKeys: string[] = []
+): number {
+  for (const key of includeKeys) {
+    const exact = headers.findIndex(
+      (h) => h === key && !excludeKeys.some((ex) => h.includes(ex))
+    );
+    if (exact >= 0) return exact;
+  }
+  for (const key of includeKeys) {
+    const partial = headers.findIndex(
+      (h) => h.includes(key) && !excludeKeys.some((ex) => h.includes(ex))
+    );
+    if (partial >= 0) return partial;
+  }
+  return -1;
+}
+
 /**
- * Parses CSV exports from RTA / Salik / Darb / Dubai Police portals into normalized records.
+ * Unified parser for 2D rows from Excel (.xlsx/.xls) or CSV exports from
+ * Salik Business Portal, Darb Abu Dhabi, RTA Dubai, Dubai Police / EVG, and Parkin.
  */
-export function parseTollsAndFinesCsv(csvText: string): ParsedTollFineCsvRow[] {
-  const lines = String(csvText || "")
-    .replace(/^\uFEFF/, "")
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+export function parseTollsAndFinesTable(
+  tableRows: unknown[][],
+  options: ParseTollsOptions = {}
+): ParseTollsResult {
+  if (!Array.isArray(tableRows) || tableRows.length < 2) {
+    return { rows: [], detectedPortal: "RTA", headerRowIndex: 0 };
+  }
 
-  if (lines.length < 2) return [];
+  const headerRowIndex = detectHeaderRowIndex(tableRows);
+  const rawHeaders = (tableRows[headerRowIndex] || []).map(cellToString);
+  const headers = rawHeaders.map(normalizeHeaderKey);
 
-  const headers = splitCsvLine(lines[0]).map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
-  const colIndex = (...keys: string[]) => headers.findIndex((h) => keys.some((k) => h.includes(k)));
+  // Collect text above header row (e.g. "Salik Business Portal - Trip Statement") for portal detection
+  const preambleText = tableRows
+    .slice(0, headerRowIndex)
+    .flat()
+    .map(cellToString)
+    .filter(Boolean)
+    .join(" ");
 
-  const idxAuth = colIndex("authority", "source", "provider");
-  const idxCat = colIndex("category", "type");
-  const idxRef = colIndex("ticket", "trip", "reference", "ref", "fineid", "number");
-  const idxPlate = colIndex("plate", "vehicleplate", "plateno");
-  const idxDate = colIndex("date", "occurred", "datetime", "timestamp", "time");
-  const idxTime = headers.findIndex((h) => h === "time" || h === "occurredtime");
-  const idxLoc = colIndex("location", "gate", "place", "street");
-  const idxOff = colIndex("offence", "violation", "description", "reason", "title");
-  const idxAmt = colIndex("amount", "fineamount", "fee", "cost");
-  const idxKnow = colIndex("knowledge", "innovation");
-  const idxStat = colIndex("status", "paid");
+  // Column index mapping (carefully ordered to avoid collisions like Plate Source vs Fine Source)
+  const idxAuth = findHeaderIndex(
+    headers,
+    [
+      "authority",
+      "finesource",
+      "violationsource",
+      "issuingauthority",
+      "issuer",
+      "provider",
+      "الجهة",
+      "مصدرالمخالفة",
+      "source",
+    ],
+    ["platesource", "emirate", "datasource"]
+  );
+  const idxCat = findHeaderIndex(
+    headers,
+    ["category", "transactiontype", "recordtype", "type", "النوع", "الفئة"],
+    ["platecategory", "vehicletype", "cartype", "plate"]
+  );
+  const idxTag = findHeaderIndex(headers, ["tagnumber", "tagno", "saliktag", "رقمالبطاقة"]);
+  const idxRef = findHeaderIndex(
+    headers,
+    [
+      "transactionid",
+      "ticketnumber",
+      "ticketno",
+      "finenumber",
+      "fineno",
+      "fineid",
+      "tripid",
+      "tripnumber",
+      "tripref",
+      "reference",
+      "refno",
+      "ref",
+      "ticket",
+      "trip",
+      "رقمالمعاملة",
+      "رقمالمخالفة",
+      "المرجع",
+    ],
+    ["platenumber", "tagnumber", "accountnumber", "filenumber", "tripdate", "triptime", "ticketdate", "tickettime"]
+  );
+  const idxPlateCode = findHeaderIndex(
+    headers,
+    ["platecode", "platecategory", "categorycode", "رمز", "رمزاللوحة", "فئةاللوحة", "code"],
+    ["postalcode", "countrycode", "violationcode", "offencecode", "branchcode", "establishmentcode"]
+  );
+  const idxPlate = findHeaderIndex(
+    headers,
+    ["platenumber", "plateno", "vehicleplate", "plate", "رقماللوحة", "اللوحة", "رقمالمركبة"],
+    ["platecode", "platesource", "platecategory", "platecolor", "plateemirate"]
+  );
+  const idxDate = findHeaderIndex(
+    headers,
+    [
+      "tripdate",
+      "finedate",
+      "ticketdate",
+      "transactiondate",
+      "violationdate",
+      "occurredat",
+      "datetime",
+      "timestamp",
+      "date",
+      "تاريخالعبور",
+      "تاريخالمخالفة",
+      "التاريخ",
+      "postingdate",
+    ],
+    ["duedate", "expirydate", "exportdate", "printdate"]
+  );
+  const idxTime = findHeaderIndex(
+    headers,
+    [
+      "triptime",
+      "finetime",
+      "tickettime",
+      "transactiontime",
+      "occurredtime",
+      "violationtime",
+      "time",
+      "الوقت",
+      "وقتالمخالفة",
+      "وقتالعبور",
+    ],
+    ["datetime", "timestamp"]
+  );
+  const idxLoc = findHeaderIndex(
+    headers,
+    ["tollgate", "gatename", "gate", "location", "place", "street", "road", "البوابة", "الموقع", "الشارع"],
+    []
+  );
+  const idxDir = findHeaderIndex(headers, ["direction", "الاتجاه"], []);
+  const idxOff = findHeaderIndex(
+    headers,
+    [
+      "offence",
+      "offense",
+      "violationdetails",
+      "violationdescription",
+      "violation",
+      "description",
+      "reason",
+      "details",
+      "title",
+      "المخالفة",
+      "الوصف",
+      "البيان",
+    ],
+    ["violationdate", "violationtime", "violationnumber", "violationsource", "violationcode"]
+  );
+  const idxKnow = findHeaderIndex(
+    headers,
+    ["knowledgefee", "knowledge", "innovationfee", "innovation", "رسومالمعرفة", "المعرفة", "الابتكار"],
+    []
+  );
+  const idxFineAmt = findHeaderIndex(
+    headers,
+    [
+      "fineamount",
+      "baseamount",
+      "tollamount",
+      "tollfee",
+      "amountaed",
+      "amount",
+      "feeaed",
+      "fee",
+      "tariff",
+      "cost",
+      "المبلغ",
+      "قيمةالمخالفة",
+      "الرسوم",
+    ],
+    ["totalamount", "knowledge", "innovation", "admin", "vat", "discount", "balance", "netamount"]
+  );
+  const idxTotalAmt = findHeaderIndex(
+    headers,
+    ["totalamount", "totalaed", "total", "netamount", "payable", "الإجمالي", "المجموع"],
+    ["discount", "vat"]
+  );
+  const idxStat = findHeaderIndex(
+    headers,
+    ["paymentstatus", "finestatus", "status", "paid", "الحالة"],
+    []
+  );
+
+  // Sheet-level portal inference (from user hint, filename, preamble banner, or characteristic headers)
+  const explicitHint =
+    options.authorityHint && options.authorityHint !== "auto" ? options.authorityHint : null;
+
+  let sheetInferredAuthority: TrafficAuthority | null = null;
+  const sheetContextText = `${options.fileName || ""} ${preambleText}`;
+  sheetInferredAuthority = detectAuthorityFromGateOrText(sheetContextText) || normalizeAuthorityStrict(sheetContextText);
+
+  if (!sheetInferredAuthority) {
+    if (idxTag >= 0 || headers.some((h) => h.includes("salik"))) {
+      sheetInferredAuthority = "Salik";
+    } else if (headers.some((h) => h.includes("darb"))) {
+      sheetInferredAuthority = "Darb";
+    } else if (headers.some((h) => h === "tollgate" || h === "gatename" || h === "بوابة")) {
+      sheetInferredAuthority = "Salik";
+    }
+  }
 
   const rows: ParsedTollFineCsvRow[] = [];
+  const authoritySet = new Set<TrafficAuthority>();
 
-  for (let i = 1; i < lines.length; i++) {
-    const cells = splitCsvLine(lines[i]);
-    if (cells.length < 2) continue;
+  for (let i = headerRowIndex + 1; i < tableRows.length; i++) {
+    const cells = tableRows[i];
+    if (!Array.isArray(cells) || cells.length < 2) continue;
 
-    const get = (idx: number) => (idx >= 0 && idx < cells.length ? cells[idx] : "");
-    const plateNumber = get(idxPlate);
-    if (!plateNumber) continue;
+    const getRaw = (idx: number) => (idx >= 0 && idx < cells.length ? cells[idx] : "");
+    const get = (idx: number) => cellToString(getRaw(idx));
 
-    const authority = normalizeAuthority(get(idxAuth));
-    const category = inferCategory(get(idxCat), authority);
-    const datePart = get(idxDate);
-    const timePart = idxTime >= 0 && idxTime !== idxDate ? get(idxTime) : "";
+    const plateMain = get(idxPlate);
+    const plateCode = idxPlateCode >= 0 && idxPlateCode !== idxPlate ? get(idxPlateCode) : "";
 
-    let occurredAt = new Date();
-    if (datePart) {
-      if (timePart && /^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
-        occurredAt = combineDubaiDateTime(datePart, timePart);
-      } else {
-        const parsed = new Date(timePart ? `${datePart} ${timePart}` : datePart);
-        if (!isNaN(parsed.getTime())) occurredAt = parsed;
-      }
+    let plateNumber = plateMain;
+    if (plateCode && plateMain) {
+      const normCode = plateCode.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const normMain = plateMain.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      plateNumber =
+        normCode && !normMain.startsWith(normCode) ? `${plateCode} ${plateMain}` : plateMain;
+    } else if (!plateNumber && plateCode) {
+      plateNumber = plateCode;
     }
 
-    const rawAmount = parseFloat((get(idxAmt) || "0").replace(/[^0-9.-]/g, "")) || 0;
-    const rawKnowledge = parseFloat((get(idxKnow) || "0").replace(/[^0-9.-]/g, "")) || 0;
+    // Skip blank or footer summary rows ("Total", "Grand Total", etc.) that have no numeric plate
+    if (!plateNumber || !/\d/.test(plateNumber)) continue;
+    if (/^(total|grand\s*total|summary|المجموع|الإجمالي)/i.test(plateNumber)) continue;
+
+    const locBase = get(idxLoc);
+    const dirStr = get(idxDir);
+    const locationCombined = locBase && dirStr ? `${locBase} (${dirStr})` : locBase;
+    const offStr = get(idxOff);
+    const refStr = get(idxRef);
+    const authCell = get(idxAuth);
+
+    // Determine Authority with strict priority:
+    // 1. Explicit Authority / Fine Source cell
+    // 2. Gate name / row text signals (Salik gates vs Darb bridges vs Dubai Police)
+    // 3. Explicit modal hint
+    // 4. Sheet-level inferred portal (filename / banner / Tag Number column)
+    // 5. Fallback RTA
+    const authority: TrafficAuthority =
+      normalizeAuthorityStrict(authCell) ||
+      detectAuthorityFromGateOrText(`${locationCombined} ${offStr} ${refStr}`) ||
+      explicitHint ||
+      sheetInferredAuthority ||
+      "RTA";
+
+    authoritySet.add(authority);
+
+    const category = inferCategory(get(idxCat), authority, `${locationCombined} ${offStr}`);
+    const occurredAt = parseUaeDateTime(getRaw(idxDate), idxTime >= 0 && idxTime !== idxDate ? getRaw(idxTime) : "");
+
+    const rawKnowledge = idxKnow >= 0 ? parseAmountNumber(getRaw(idxKnow)) : 0;
+    const rawFineAmt = idxFineAmt >= 0 ? parseAmountNumber(getRaw(idxFineAmt)) : 0;
+    const rawTotalAmt = idxTotalAmt >= 0 ? parseAmountNumber(getRaw(idxTotalAmt)) : 0;
+
+    let baseAmount = 0;
+    let knowledgeFee = rawKnowledge;
+    if (idxFineAmt >= 0 && rawFineAmt > 0) {
+      baseAmount = rawFineAmt;
+    } else if (idxTotalAmt >= 0 && rawTotalAmt > 0) {
+      if (knowledgeFee > 0 && rawTotalAmt >= knowledgeFee) {
+        baseAmount = roundCurrency(rawTotalAmt - knowledgeFee);
+      } else {
+        baseAmount = rawTotalAmt;
+      }
+    } else {
+      baseAmount = rawFineAmt;
+    }
+
     const rawStatus = get(idxStat).toLowerCase();
-    const authorityStatus: "Unpaid" | "Paid" = rawStatus === "paid" ? "Paid" : "Unpaid";
+    const authorityStatus: "Unpaid" | "Paid" =
+      rawStatus === "paid" || rawStatus.includes("مدفوع") || rawStatus.includes("settled")
+        ? "Paid"
+        : "Unpaid";
+
     const externalRef =
-      get(idxRef) || `${authority.replace(/\s+/g, "").toUpperCase()}-${normalizePlate(plateNumber)}-${occurredAt.getTime()}`;
+      refStr ||
+      `${authority.replace(/\s+/g, "").toUpperCase()}-${normalizePlate(plateNumber)}-${occurredAt.getTime()}`;
 
     rows.push({
       authority,
@@ -357,14 +887,59 @@ export function parseTollsAndFinesCsv(csvText: string): ParsedTollFineCsvRow[] {
       externalRef,
       plateNumber,
       occurredAt,
-      locationOrGate: get(idxLoc) || (category === "Toll" ? "Gate Crossing" : "Dubai"),
-      offenceTitle: get(idxOff) || (category === "Toll" ? `${authority} Toll Crossing` : "Traffic Violation"),
-      baseAmount: Math.max(0, rawAmount),
-      knowledgeFee: Math.max(0, rawKnowledge),
+      locationOrGate: locationCombined || (category === "Toll" ? "Gate Crossing" : "Dubai"),
+      offenceTitle:
+        offStr ||
+        (category === "Toll" ? `${authority} Toll Crossing` : "Traffic Violation"),
+      baseAmount: Math.max(0, roundCurrency(baseAmount)),
+      knowledgeFee: Math.max(0, roundCurrency(knowledgeFee)),
       authorityStatus,
-      rawPayload: Object.fromEntries(headers.map((h, idx) => [h || `col_${idx}`, cells[idx] ?? ""])),
+      rawPayload: Object.fromEntries(
+        rawHeaders.map((h, idx) => [h || `col_${idx}`, cellToString(cells[idx])])
+      ),
     });
   }
 
-  return rows;
+  const detectedPortal: TrafficAuthority | "Mixed" =
+    authoritySet.size === 1
+      ? Array.from(authoritySet)[0]
+      : authoritySet.size > 1
+      ? "Mixed"
+      : explicitHint || sheetInferredAuthority || "RTA";
+
+  return { rows, detectedPortal, headerRowIndex };
+}
+
+/**
+ * Parses CSV exports from RTA / Salik / Darb / Dubai Police portals into normalized records + portal metadata.
+ */
+export function parseTollsAndFinesCsvWithMeta(
+  csvText: string,
+  options: ParseTollsOptions = {}
+): ParseTollsResult {
+  const lines = String(csvText || "")
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length < 2) {
+    return { rows: [], detectedPortal: "RTA", headerRowIndex: 0 };
+  }
+
+  // Auto-detect delimiter (comma vs semicolon in some localized Excel CSV saves)
+  const sampleLine = lines.find((l) => l.includes(",") || l.includes(";")) || lines[0];
+  const delimiter = !sampleLine.includes(",") && sampleLine.includes(";") ? ";" : ",";
+  const tableRows = lines.map((line) => splitCsvLine(line, delimiter));
+  return parseTollsAndFinesTable(tableRows, options);
+}
+
+/**
+ * Backward-compatible CSV helper returning only parsed rows.
+ */
+export function parseTollsAndFinesCsv(
+  csvText: string,
+  options: ParseTollsOptions = {}
+): ParsedTollFineCsvRow[] {
+  return parseTollsAndFinesCsvWithMeta(csvText, options).rows;
 }

@@ -21,6 +21,9 @@ export interface IFinanceSettings extends Document {
   parkingRule: ITollPricingRule;
   paymentGatewayProvider: "stripe" | "network" | "telr" | "paytabs";
   autoNotifyCustomerBeforeCharge: boolean;
+  autoSyncEnabled: boolean;
+  autoSyncIntervalMinutes: number;
+  autoInvoiceOnSync: boolean;
   rtaTarsBranchCode: string;
   rtaTarsEmployeeDid: string;
   lastSalikSyncAt?: Date;
@@ -76,6 +79,9 @@ const financeSettingsSchema = new Schema<IFinanceSettings>(
       default: "stripe",
     },
     autoNotifyCustomerBeforeCharge: { type: Boolean, default: true },
+    autoSyncEnabled: { type: Boolean, default: true },
+    autoSyncIntervalMinutes: { type: Number, default: 60 },
+    autoInvoiceOnSync: { type: Boolean, default: false },
     rtaTarsBranchCode: { type: String, default: "" },
     rtaTarsEmployeeDid: { type: String, default: "" },
     lastSalikSyncAt: { type: Date, required: false },

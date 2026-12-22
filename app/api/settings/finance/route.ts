@@ -43,6 +43,11 @@ export async function POST(req: NextRequest) {
     if (body.parkingRule !== undefined) allowedUpdate.parkingRule = body.parkingRule;
     if (body.paymentGatewayProvider !== undefined) allowedUpdate.paymentGatewayProvider = body.paymentGatewayProvider;
     if (body.autoNotifyCustomerBeforeCharge !== undefined) allowedUpdate.autoNotifyCustomerBeforeCharge = Boolean(body.autoNotifyCustomerBeforeCharge);
+    if (body.autoSyncEnabled !== undefined) allowedUpdate.autoSyncEnabled = Boolean(body.autoSyncEnabled);
+    if (body.autoSyncIntervalMinutes !== undefined) {
+      allowedUpdate.autoSyncIntervalMinutes = Math.min(1440, Math.max(15, Number(body.autoSyncIntervalMinutes) || 60));
+    }
+    if (body.autoInvoiceOnSync !== undefined) allowedUpdate.autoInvoiceOnSync = Boolean(body.autoInvoiceOnSync);
     if (body.rtaTarsBranchCode !== undefined) allowedUpdate.rtaTarsBranchCode = String(body.rtaTarsBranchCode);
     if (body.rtaTarsEmployeeDid !== undefined) allowedUpdate.rtaTarsEmployeeDid = String(body.rtaTarsEmployeeDid);
 

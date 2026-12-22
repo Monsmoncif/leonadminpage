@@ -39,6 +39,7 @@ import SelectSecondDriverModal from "@/components/modals/SelectSecondDriverModal
 import FuelLevelSelector from "@/components/ui/FuelLevelSelector";
 import PaymentMethodSelector from "@/components/ui/PaymentMethodSelector";
 import RentalDaysControl from "@/components/ui/RentalDaysControl";
+import TimeSelect from "@/components/ui/TimeSelect";
 import VehicleInspectionPhotoCapture, { VEHICLE_ANGLES } from "@/components/ui/VehicleInspectionPhotoCapture";
 import { areDatesOverlapping } from "@/lib/date-overlap";
 import {
@@ -1455,7 +1456,7 @@ export default function CreateContractModal({
                         <Calendar size={16} className="text-brand" /> Dates &amp; Logistics (المواعيد واللوجستيات)
                       </h3>
 
-                      <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
                         {/* Start Date */}
                         <div>
                           <label className="text-xs font-semibold text-text-secondary flex items-center justify-between gap-1 mb-1 whitespace-nowrap">
@@ -1502,21 +1503,16 @@ export default function CreateContractModal({
                             </span>
                           </label>
                           <div className="flex items-center gap-1.5 sm:gap-2">
-                            <div className="relative flex-1 min-w-0">
-                              <Clock size={14} className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-                              <input 
-                                type="text" 
-                                value={formData.checkoutTime} 
-                                onChange={e => {
-                                  const nextCheckout = e.target.value;
-                                  const days = calculateRentalDays(formData.startDate, formData.endDate, nextCheckout, formData.checkinTime);
-                                  const rate = Number(formData.dailyRate) || 0;
-                                  setFormData(prev => ({ ...prev, checkoutTime: nextCheckout, collectionAmount: rate * days }));
-                                }} 
-                                placeholder="e.g. 10:00 AM"
-                                className="w-full p-2.5 pl-8 sm:pl-9 rounded-xl border border-border bg-white text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none font-medium text-text-primary" 
-                              />
-                            </div>
+                            <TimeSelect
+                              ariaLabel="Checkout Time"
+                              value={formData.checkoutTime}
+                              onChange={(nextCheckout) => {
+                                const days = calculateRentalDays(formData.startDate, formData.endDate, nextCheckout, formData.checkinTime);
+                                const rate = Number(formData.dailyRate) || 0;
+                                setFormData(prev => ({ ...prev, checkoutTime: nextCheckout, collectionAmount: rate * days }));
+                              }}
+                              emptyLabel="Select time"
+                            />
                             <button
                               type="button"
                               onClick={() => {
@@ -1572,21 +1568,17 @@ export default function CreateContractModal({
                             </span>
                           </label>
                           <div className="flex items-center gap-1.5 sm:gap-2">
-                            <div className="relative flex-1 min-w-0">
-                              <Clock size={14} className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-                              <input 
-                                type="text" 
-                                value={formData.checkinTime} 
-                                onChange={e => {
-                                  const nextCheckin = e.target.value;
-                                  const days = calculateRentalDays(formData.startDate, formData.endDate, formData.checkoutTime, nextCheckin);
-                                  const rate = Number(formData.dailyRate) || 0;
-                                  setFormData(prev => ({ ...prev, checkinTime: nextCheckin, collectionAmount: rate * days }));
-                                }} 
-                                placeholder={formData.checkoutTime || "e.g. 10:00 AM"}
-                                className="w-full p-2.5 pl-8 sm:pl-9 rounded-xl border border-border bg-white text-xs sm:text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none font-medium text-text-primary" 
-                              />
-                            </div>
+                            <TimeSelect
+                              ariaLabel="Return Time"
+                              value={formData.checkinTime}
+                              onChange={(nextCheckin) => {
+                                const days = calculateRentalDays(formData.startDate, formData.endDate, formData.checkoutTime, nextCheckin);
+                                const rate = Number(formData.dailyRate) || 0;
+                                setFormData(prev => ({ ...prev, checkinTime: nextCheckin, collectionAmount: rate * days }));
+                              }}
+                              allowEmpty
+                              fallbackTime={formData.checkoutTime || "10:00 AM"}
+                            />
                             <button
                               type="button"
                               onClick={() => {

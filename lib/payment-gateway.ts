@@ -3,6 +3,7 @@ export interface IntegrationConnectionStatus {
   key: string;
   connected: boolean;
   mode: "live" | "ready_for_keys";
+  excelImportActive?: boolean;
   description: string;
   requiredEnvVars: string[];
 }
@@ -32,31 +33,35 @@ export function getIntegrationStatusSummary(): {
       key: "rta_tars",
       connected: Boolean(process.env.RTA_TARS_API_KEY?.trim() && process.env.RTA_TARS_CLIENT_ID?.trim()),
       mode: Boolean(process.env.RTA_TARS_API_KEY?.trim()) ? "live" : "ready_for_keys",
-      description: "Fleet fine sync and RTA rental contract submission.",
+      excelImportActive: true,
+      description: "Official Dubai RTA API (apply via tars.rta.ae / tars.support@rta.ae). Direct Excel/CSV fine import is active now.",
       requiredEnvVars: ["RTA_TARS_BASE_URL", "RTA_TARS_CLIENT_ID", "RTA_TARS_API_KEY"],
     },
     {
-      provider: "Salik Fleet Portal API",
+      provider: "Salik Business Portal (Dubai Tolls)",
       key: "salik",
       connected: Boolean(process.env.SALIK_API_KEY?.trim() || process.env.SALIK_ACCOUNT_TOKEN?.trim()),
       mode: Boolean(process.env.SALIK_API_KEY?.trim() || process.env.SALIK_ACCOUNT_TOKEN?.trim()) ? "live" : "ready_for_keys",
-      description: "Automated Dubai Salik gate crossing sync by plate and timestamp (CSV import active immediately).",
+      excelImportActive: true,
+      description: "Salik does not currently offer a public REST API. Official Excel (.xlsx/.xls) & CSV auto-import with gate & plate detection is active now.",
       requiredEnvVars: ["SALIK_API_BASE_URL", "SALIK_API_KEY", "SALIK_ACCOUNT_ID"],
     },
     {
-      provider: "Darb Toll Portal API (ITC Abu Dhabi)",
+      provider: "Darb Toll Portal (ITC Abu Dhabi)",
       key: "darb",
       connected: Boolean(process.env.DARB_API_KEY?.trim()),
       mode: Boolean(process.env.DARB_API_KEY?.trim()) ? "live" : "ready_for_keys",
-      description: "Automated Abu Dhabi Darb toll crossing sync (CSV import active immediately).",
+      excelImportActive: true,
+      description: "Abu Dhabi Darb bridge crossing sync. Official Excel (.xlsx/.xls) & CSV auto-import is active now.",
       requiredEnvVars: ["DARB_API_BASE_URL", "DARB_API_KEY", "DARB_ESTABLISHMENT_CODE"],
     },
     {
-      provider: "Dubai Police / Federal Traffic API",
+      provider: "Dubai Police / EVG Traffic Fines",
       key: "dubai_police",
       connected: Boolean(process.env.DUBAI_POLICE_API_KEY?.trim()),
       mode: Boolean(process.env.DUBAI_POLICE_API_KEY?.trim()) ? "live" : "ready_for_keys",
-      description: "Automated Dubai & Federal traffic violation polling (CSV import active immediately).",
+      excelImportActive: true,
+      description: "Dubai & Federal traffic violation sync. Official Excel (.xlsx/.xls) & CSV auto-import is active now.",
       requiredEnvVars: ["DUBAI_POLICE_API_BASE_URL", "DUBAI_POLICE_API_KEY", "TRAFFIC_FILE_NUMBER"],
     },
     {
