@@ -31,6 +31,7 @@ import {
 import { ExecutiveCarIcon } from "@/components/icons/ExecutiveCarIcon";
 import CreateClientModal from "@/components/modals/CreateClientModal";
 import ClientFinancialFolio from "@/components/clients/ClientFinancialFolio";
+import ClientReadinessBanner from "@/components/clients/ClientReadinessBanner";
 
 const getInitials = (name: string) => {
   return name
@@ -232,6 +233,9 @@ export default function ClientDetailsPage({ params }: { params: Promise<{ id: st
         </button>
       </div>
 
+      {/* Ready-to-Rent & Blacklist Status Check */}
+      {id && <ClientReadinessBanner clientId={String(id)} showActions />}
+
       {/* Profile Card */}
       <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
         {/* Profile Header */}
@@ -246,7 +250,9 @@ export default function ClientDetailsPage({ params }: { params: Promise<{ id: st
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h2 className="text-lg sm:text-xl font-bold text-text-primary break-words">{client.name}</h2>
                 <span className={`text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${
-                  client.status === "Deactivated"
+                  client.status === "Blacklisted"
+                    ? "bg-red-50 text-red-700 border-red-200"
+                    : client.status === "Deactivated"
                     ? "bg-gray-100 text-gray-700 border-gray-200"
                     : "bg-emerald-50 text-emerald-700 border-emerald-200"
                 }`}>

@@ -21,14 +21,16 @@ import {
   Copy,
   Check,
   Wallet,
+  CloudUpload,
 } from "lucide-react";
 import FinanceSettingsTab from "@/components/settings/FinanceSettingsTab";
+import GoogleDriveBackupTab from "@/components/settings/GoogleDriveBackupTab";
 
 export default function SettingsPage() {
   const { data: session } = useSession();
 
-  // Active Tab: "profile" | "whatsapp" | "finance"
-  const [activeTab, setActiveTab] = useState<"profile" | "whatsapp" | "finance">("profile");
+  // Active Tab: "profile" | "whatsapp" | "finance" | "backup"
+  const [activeTab, setActiveTab] = useState<"profile" | "whatsapp" | "finance" | "backup">("profile");
 
   // Profile State
   const [name, setName] = useState("");
@@ -405,7 +407,20 @@ export default function SettingsPage() {
             }`}
           >
             <Wallet size={16} />
-            Finance & UAE APIs
+            Finance &amp; UAE APIs
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("backup")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+              activeTab === "backup"
+                ? "bg-blue-600 text-white shadow-sm"
+                : "text-text-muted hover:text-text-primary"
+            }`}
+          >
+            <CloudUpload size={16} />
+            Drive Backup
           </button>
         </div>
       </div>
@@ -868,6 +883,11 @@ export default function SettingsPage() {
       {/* TAB 3: FINANCE & UAE INTEGRATIONS                         */}
       {/* ======================================================== */}
       {activeTab === "finance" && <FinanceSettingsTab />}
+
+      {/* ======================================================== */}
+      {/* TAB 4: GOOGLE DRIVE AUTO-BACKUP                           */}
+      {/* ======================================================== */}
+      {activeTab === "backup" && <GoogleDriveBackupTab />}
     </div>
   );
 }

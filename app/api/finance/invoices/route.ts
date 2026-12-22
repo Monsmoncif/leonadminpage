@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
+import * as XLSX from "xlsx";
 import connectDB from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-auth";
 import { Invoice } from "@/models/Invoice";
@@ -68,12 +69,81 @@ export async function GET(req: NextRequest) {
       .sort({ issuedAt: -1, createdAt: -1 })
       .lean();
 
-    const invoicesWithAging = rawInvoices
-      .map((inv: any) => ({
-        ...inv,
-        agingBucket: computeAgingBucket(inv.dueDate || inv.issuedAt, inv.status, Number(inv.remainingAmount || 0)),
-      }))
-      .filter((inv: any) => (!aging || aging === "all" ? true : inv.agingBucket === aging));
+    const allWithAging = rawInvoices.map((inv: any) => {
+      const rem = Number(inv.remainingAmount || 0);
+      const bucket = computeAgingBucket(inv.dueDate || inv.issuedAt, inv.status, rem);
+      const dueTs = new Date(inv.dueDate || inv.issuedAt).getTime();
+      const daysOverdue =
+        rem > 0 && !["Paid", "Overpaid", "Cancelled", "WrittenOff"].includes(inv.status)
+          ? Math.max(0, Math.floor((Date.now() - dueTs) / (1000 * 60 * 60 * 24)))
+          : 0;
+      return { ...inv, agingBucket: bucket, daysOverdue };
+    });
+
+    const calcBucket = (bucketName: string) => {
+      const list = allWithAging.filter((i: any) => i.agingBucket === bucketName);
+      return {
+        count: list.length,
+        amount: Math.round(list.reduce((a: number, i: any) => a + Number(i.remainingAmount || 0), 0) * 100) / 100,
+      };
+    };
+
+    const agingSummary = {
+      current: calcBucket("current"),
+      d0_30: calcBucket("0-30"),
+      d31_60: calcBucket("31-60"),
+      d61_90: calcBucket("61-90"),
+      d90_plus: calcBucket("90+"),
+    };
+
+    const invoicesWithAging = allWithAging.filter((inv: any) =>
+      !aging || aging === "all" ? true : inv.agingBucket === aging
+    );
+
+    const exportFmt = searchParams.get("export")?.trim().toLowerCase();
+    if (exportFmt === "xlsx" || exportFmt === "csv") {
+      const exportRows = invoicesWithAging.map((inv: any) => ({
+        "Invoice #": inv.invoiceNumber,
+        Type: inv.invoiceType,
+        "Issued Date": new Date(inv.issuedAt).toLocaleDateString("en-GB"),
+        "Due Date": new Date(inv.dueDate || inv.issuedAt).toLocaleDateString("en-GB"),
+        "Follow-Up Date": inv.followUpDate ? new Date(inv.followUpDate).toLocaleDateString("en-GB") : "",
+        Customer: inv.customerName,
+        Vehicle: inv.vehicleLabel || "",
+        "Subtotal Excl. VAT (AED)": Number(inv.subtotalExclVat || 0),
+        "VAT 5% (AED)": Number(inv.vatTotal || 0),
+        "Total (AED)": Number(inv.totalAmount || 0),
+        "Paid (AED)": Number(inv.paidAmount || 0),
+        "Remaining (AED)": Number(inv.remainingAmount || 0),
+        Status: inv.status,
+        "Aging Bucket": inv.agingBucket,
+        "Days Overdue": inv.daysOverdue,
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      XLSX.utils.book_append_sheet(wb, ws, "Tax Invoices");
+
+      if (exportFmt === "xlsx") {
+        const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+        return new NextResponse(buf, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "Content-Disposition": `attachment; filename="leon-tax-invoices-${new Date().toISOString().slice(0, 10)}.xlsx"`,
+          },
+        });
+      }
+
+      const csv = XLSX.utils.sheet_to_csv(ws);
+      return new NextResponse(csv, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="leon-tax-invoices-${new Date().toISOString().slice(0, 10)}.csv"`,
+        },
+      });
+    }
 
     const summary = {
       totalCount: invoicesWithAging.length,
@@ -95,7 +165,7 @@ export async function GET(req: NextRequest) {
       declinedAutoChargeCount: invoicesWithAging.filter((i: any) => i.autoChargeStatus === "Declined").length,
     };
 
-    return NextResponse.json({ invoices: invoicesWithAging, summary });
+    return NextResponse.json({ invoices: invoicesWithAging, summary, agingSummary });
   } catch (err: any) {
     console.error("GET /api/finance/invoices error:", err);
     return NextResponse.json({ error: err?.message || "Failed to load invoices" }, { status: 500 });

@@ -48,6 +48,7 @@ import {
 import { ExecutiveCarIcon } from "@/components/icons/ExecutiveCarIcon";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import CreateUnitModal from "@/components/modals/CreateUnitModal";
+import VehiclePnlCard from "@/components/units/VehiclePnlCard";
 import ContractDetailsModal from "@/components/modals/ContractDetailsModal";
 import StatCard from "@/components/ui/StatCard";
 import { useToast } from "@/components/providers/ToastProvider";
@@ -782,6 +783,9 @@ export default function UnitDetailPage({ params }: { params: Promise<{ id: strin
               )}
             </div>
           </div>
+
+          {/* ===== Vehicle Profit & Loss (P&L) ===== */}
+          <VehiclePnlCard unitId={String(unit._id || id)} />
 
           {/* ===== Specifications ===== */}
           <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden card-hover">

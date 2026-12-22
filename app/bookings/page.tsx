@@ -26,6 +26,7 @@ import {
   Send,
   Camera,
   ShieldAlert,
+  Link2,
 } from "lucide-react";
 import StatCard from "@/components/ui/StatCard";
 import TablePagination from "@/components/ui/TablePagination";
@@ -141,6 +142,33 @@ export default function ContractsPage() {
   const toast = useToast();
   const [deliveringContractId, setDeliveringContractId] = useState<string | null>(null);
   const [dispatchingContractId, setDispatchingContractId] = useState<string | null>(null);
+  const [signingLinkContractId, setSigningLinkContractId] = useState<string | null>(null);
+
+  const handleCopyRemoteSignLink = async (contract: any) => {
+    setSigningLinkContractId(contract._id);
+    try {
+      const res = await fetch(`/api/contracts/${contract._id}/remote-link`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sendWhatsApp: false }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || "Failed to generate remote signing link");
+        return;
+      }
+      if (json.signUrl && navigator.clipboard) {
+        await navigator.clipboard.writeText(json.signUrl);
+      }
+      toast.success(
+        json.alreadySigned
+          ? "Remote Sign & Pay link copied (already signed by client)."
+          : "Remote Sign & Pay link copied! Share it with the client via WhatsApp."
+      );
+    } finally {
+      setSigningLinkContractId(null);
+    }
+  };
 
   const handleOpenHandoverPage = (contract: any) => {
     // If contract is already delivered, allow editing handover immediately without restriction
@@ -971,6 +999,37 @@ export default function ContractsPage() {
                                     );
                                   }
                                 })()}
+
+                                {/* Remote Sign & Pay Link button for Draft / Pending contracts */}
+                                {!isPersonalizedContract(contract) &&
+                                  contract.status !== "Completed" &&
+                                  contract.status !== "Cancelled" &&
+                                  contract.deliveryStatus !== "Delivered" && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        void handleCopyRemoteSignLink(contract);
+                                      }}
+                                      disabled={signingLinkContractId === contract._id}
+                                      title={
+                                        contract.remoteSignedAt
+                                          ? "Remotely Signed — Click to copy Remote Sign & Pay Link"
+                                          : "Copy Remote Sign & Pay Link for Customer (نسخ رابط التوقيع والدفع عن بُعد)"
+                                      }
+                                      className={`p-1 sm:p-1.5 rounded-md sm:rounded-lg border transition-colors cursor-pointer ${
+                                        contract.remoteSignedAt
+                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                          : "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                                      }`}
+                                    >
+                                      {signingLinkContractId === contract._id ? (
+                                        <Loader2 size={12} className="animate-spin" />
+                                      ) : (
+                                        <Link2 size={12} />
+                                      )}
+                                    </button>
+                                  )}
 
                                 <button 
                                   type="button"

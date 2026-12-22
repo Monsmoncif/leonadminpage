@@ -46,6 +46,30 @@ function startAutomaticPortalSyncScheduler() {
   setInterval(runSync, intervalMin * 60 * 1000);
 }
 
+function startAutomaticGoogleDriveBackupScheduler() {
+  if (!process.env.GOOGLE_DRIVE_CLIENT_EMAIL || !process.env.GOOGLE_DRIVE_PRIVATE_KEY) return;
+  const runBackup = async () => {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/backup/google-drive`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-internal-cron': process.env.INTERNAL_CRON_TOKEN,
+        },
+        body: JSON.stringify({}),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (json.success) {
+        console.log(`[AUTO-BACKUP] Google Drive backup completed: ${json.summaryText}`);
+      }
+    } catch (err) {
+      console.error('[AUTO-BACKUP] Google Drive backup failed:', err?.message || err);
+    }
+  };
+  console.log('[AUTO-BACKUP] Google Drive credentials detected — scheduling automatic daily backup.');
+  setInterval(runBackup, 24 * 60 * 60 * 1000);
+}
+
 const app = next({ dev });
 const handle = app.getRequestHandler();
 
@@ -56,6 +80,7 @@ app.prepare().then(() => {
     if (err) throw err;
     console.log(`> Server ready on port ${port} (mode: ${dev ? 'development' : 'production'})`);
     startAutomaticPortalSyncScheduler();
+    startAutomaticGoogleDriveBackupScheduler();
   });
 }).catch((err) => {
   console.error('Error starting server:', err);

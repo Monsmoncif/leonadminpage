@@ -31,7 +31,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   
   const isAuthPage = pathname === "/login" || pathname === "/register";
   const isDriverPath = pathname === "/driver" || pathname.startsWith("/driver/");
-  const isPublicPayPage = pathname.startsWith("/pay/");
+  const isPublicPayPage = pathname.startsWith("/pay/") || pathname.startsWith("/sign/");
   const isPrintPage =
     (pathname.startsWith("/bookings/") && (pathname.endsWith("/print") || pathname.endsWith("/tolls"))) ||
     pathname.endsWith("/print") ||

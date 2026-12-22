@@ -19,6 +19,8 @@ import "@/models/Payment";
 import "@/models/ClientPaymentMethod";
 import "@/models/TollAndFineTransaction";
 import "@/models/FinanceSettings";
+import "@/models/BlacklistEntry";
+import "@/models/Supplier";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 

@@ -50,6 +50,14 @@ export async function POST(req: NextRequest) {
     if (body.autoInvoiceOnSync !== undefined) allowedUpdate.autoInvoiceOnSync = Boolean(body.autoInvoiceOnSync);
     if (body.rtaTarsBranchCode !== undefined) allowedUpdate.rtaTarsBranchCode = String(body.rtaTarsBranchCode);
     if (body.rtaTarsEmployeeDid !== undefined) allowedUpdate.rtaTarsEmployeeDid = String(body.rtaTarsEmployeeDid);
+    if (body.googleDriveBackup !== undefined && typeof body.googleDriveBackup === "object") {
+      const g = body.googleDriveBackup;
+      if (g.enabled !== undefined) allowedUpdate["googleDriveBackup.enabled"] = Boolean(g.enabled);
+      if (g.folderId !== undefined) allowedUpdate["googleDriveBackup.folderId"] = String(g.folderId || "").trim();
+      if (g.includeContracts !== undefined) allowedUpdate["googleDriveBackup.includeContracts"] = Boolean(g.includeContracts);
+      if (g.includeInvoices !== undefined) allowedUpdate["googleDriveBackup.includeInvoices"] = Boolean(g.includeInvoices);
+      if (g.includeSpreadsheets !== undefined) allowedUpdate["googleDriveBackup.includeSpreadsheets"] = Boolean(g.includeSpreadsheets);
+    }
 
     const updated = await FinanceSettings.findOneAndUpdate(
       { key: "default" },

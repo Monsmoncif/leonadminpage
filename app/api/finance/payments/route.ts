@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
+import * as XLSX from "xlsx";
 import connectDB from "@/lib/db";
 import { requireAdminSession } from "@/lib/admin-auth";
 import { Payment } from "@/models/Payment";
@@ -20,6 +21,7 @@ export async function GET(req: NextRequest) {
     await connectDB();
     const { searchParams } = req.nextUrl;
     const tab = searchParams.get("tab") || "all";
+    const method = searchParams.get("method")?.trim() || "all";
     const clientId = searchParams.get("clientId")?.trim();
     const contractId = searchParams.get("contractId")?.trim();
     const search = searchParams.get("search")?.trim();
@@ -48,24 +50,90 @@ export async function GET(req: NextRequest) {
       filter.category = { $in: ["DepositTaken", "DepositRefund"] };
     }
 
-    if (search) {
-      const escaped = search.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
-      const rx = new RegExp(escaped, "i");
-      filter.$or = [
-        { receiptNumber: rx },
-        { reference: rx },
-        { notes: rx },
-        { authorName: rx },
-      ];
+    if (method !== "all") {
+      if (filter.method) {
+        filter.$and = [{ method: filter.method }, { method }];
+        delete filter.method;
+      } else {
+        filter.method = method;
+      }
     }
 
-    const payments = await Payment.find(filter)
+    const rawPayments = await Payment.find(filter)
       .populate({ path: "clientId", select: "name phone email", strictPopulate: false })
       .populate({ path: "invoiceId", select: "invoiceNumber totalAmount remainingAmount", strictPopulate: false })
       .populate({ path: "contractId", select: "contractNumber startDate endDate", strictPopulate: false })
       .populate({ path: "unitId", select: "make model plate", strictPopulate: false })
       .sort({ paidAt: -1, createdAt: -1 })
       .lean();
+
+    const q = search?.toLowerCase() || "";
+    const payments = q
+      ? (rawPayments as any[]).filter((p) => {
+          const haystack = [
+            p.receiptNumber,
+            p.reference,
+            p.notes,
+            p.authorName,
+            p.category,
+            p.method,
+            p.depositTo,
+            p.clientId?.name,
+            p.clientId?.phone,
+            p.invoiceId?.invoiceNumber,
+            p.unitId?.make,
+            p.unitId?.model,
+            p.unitId?.plate,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+          return haystack.includes(q);
+        })
+      : rawPayments;
+
+    const exportFmt = searchParams.get("export")?.trim().toLowerCase();
+    if (exportFmt === "xlsx" || exportFmt === "csv") {
+      const exportRows = (payments as any[]).map((p) => ({
+        "Receipt #": p.receiptNumber,
+        Date: new Date(p.paidAt || p.createdAt).toLocaleDateString("en-GB"),
+        Customer: p.clientId?.name || "Walk-in / Client",
+        "Invoice #": p.invoiceId?.invoiceNumber || "",
+        Vehicle: p.unitId ? `${p.unitId.make} ${p.unitId.model} (${p.unitId.plate})` : "",
+        Direction: p.direction === "refund" ? "Refund" : "Inflow",
+        Category: p.category,
+        Method: p.method,
+        Account: p.depositTo || "",
+        Reference: p.reference || "",
+        "Amount (AED)": Number(p.amount || 0),
+        Status: p.status,
+        "Recorded By": p.authorName || "",
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      XLSX.utils.book_append_sheet(wb, ws, "Payments");
+
+      if (exportFmt === "xlsx") {
+        const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+        return new NextResponse(buf, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "Content-Disposition": `attachment; filename="leon-payments-${new Date().toISOString().slice(0, 10)}.xlsx"`,
+          },
+        });
+      }
+
+      const csv = XLSX.utils.sheet_to_csv(ws);
+      return new NextResponse(csv, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="leon-payments-${new Date().toISOString().slice(0, 10)}.csv"`,
+        },
+      });
+    }
 
     const completed = payments.filter((p: any) => p.status === "Completed");
     const summary = {

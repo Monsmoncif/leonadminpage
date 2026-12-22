@@ -6,6 +6,18 @@ export interface ITollPricingRule {
   applyVatOnFee: boolean;
 }
 
+export interface IGoogleDriveBackupSettings {
+  enabled: boolean;
+  folderId: string;
+  includeContracts: boolean;
+  includeInvoices: boolean;
+  includeSpreadsheets: boolean;
+  lastBackupAt?: Date;
+  lastBackupStatus?: string;
+  lastBackupSummary?: string;
+  lastBackupFolderUrl?: string;
+}
+
 export interface IFinanceSettings extends Document {
   key: string;
   companyName: string;
@@ -30,6 +42,7 @@ export interface IFinanceSettings extends Document {
   lastDarbSyncAt?: Date;
   lastRtaSyncAt?: Date;
   lastPoliceSyncAt?: Date;
+  googleDriveBackup?: IGoogleDriveBackupSettings;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -88,6 +101,17 @@ const financeSettingsSchema = new Schema<IFinanceSettings>(
     lastDarbSyncAt: { type: Date, required: false },
     lastRtaSyncAt: { type: Date, required: false },
     lastPoliceSyncAt: { type: Date, required: false },
+    googleDriveBackup: {
+      enabled: { type: Boolean, default: true },
+      folderId: { type: String, default: "" },
+      includeContracts: { type: Boolean, default: true },
+      includeInvoices: { type: Boolean, default: true },
+      includeSpreadsheets: { type: Boolean, default: true },
+      lastBackupAt: { type: Date, required: false },
+      lastBackupStatus: { type: String, default: "" },
+      lastBackupSummary: { type: String, default: "" },
+      lastBackupFolderUrl: { type: String, default: "" },
+    },
   },
   { timestamps: true }
 );

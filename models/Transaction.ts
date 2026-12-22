@@ -32,6 +32,8 @@ export interface ITransaction extends Document {
   paymentId?: mongoose.Types.ObjectId | string;
   clientId?: mongoose.Types.ObjectId | string;
   unitId?: mongoose.Types.ObjectId | string;
+  supplierId?: mongoose.Types.ObjectId | string;
+  supplierName?: string;
 
   // Display/legacy fields
   clientName?: string;
@@ -83,6 +85,8 @@ const transactionSchema = new Schema<ITransaction>(
     paymentId: { type: Schema.Types.ObjectId, ref: "Payment", required: false },
     clientId: { type: Schema.Types.ObjectId, ref: "Client", required: false },
     unitId: { type: Schema.Types.ObjectId, ref: "Unit", required: false },
+    supplierId: { type: Schema.Types.ObjectId, ref: "Supplier", required: false },
+    supplierName: { type: String, default: "" },
 
     clientName: { type: String },
     carModel: { type: String },

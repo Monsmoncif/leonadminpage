@@ -6,6 +6,7 @@ import { Settings, Bell, LogOut, ChevronDown } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { useSidebar } from "@/components/layout/SidebarContext";
 import { useUnreadNotifications } from "@/lib/unread-notifications";
+import GlobalSearchModal from "@/components/layout/GlobalSearchModal";
 
 const pageTitles: Record<string, string> = {
   "/": "Dashboard",
@@ -13,7 +14,15 @@ const pageTitles: Record<string, string> = {
   "/units": "Units",
   "/calendar": "Calendar",
   "/clients": "Clients",
+  "/blacklist": "Blacklist",
   "/drivers": "Drivers",
+  "/finance": "Finance Overview",
+  "/finance/invoices": "Tax Invoices",
+  "/finance/payments": "Payments & Receipts",
+  "/finance/expenses": "Expenses & Suppliers",
+  "/finance/accounts": "Cashbox & Bank",
+  "/tolls-fines": "Tolls & Fines",
+  "/settings": "Settings",
   "/tracking": "Tracking",
   "/messages": "Messages",
   "/driver": "Driver Operations",
@@ -146,8 +155,9 @@ export default function TopBar() {
       </div>
 
       {/* ── Right: Actions, Profile ─────────────────────── */}
-      <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
-        
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        {!isDriverRoute && <GlobalSearchModal />}
+
         {/* Notifications */}
         <button 
           onClick={() => router.push(pathname.startsWith("/driver") ? "/driver/notifications" : "/notifications")}

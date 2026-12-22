@@ -12,6 +12,8 @@ import { Transaction } from "@/models/Transaction";
 import { TollAndFineTransaction } from "@/models/TollAndFineTransaction";
 import { syncUnitStatuses } from "@/lib/unit-status";
 import { roundMoney } from "@/lib/finance-engine";
+import { BlacklistEntry } from "@/models/BlacklistEntry";
+import { getBusinessStartOfDayUTC, getBusinessEndOfDayUTC } from "@/lib/date-utils";
 
 const emptyResponse = {
   stats: {
@@ -65,7 +67,9 @@ export async function GET(request: Request) {
     // Date calculations for changes (This month vs Last month)
     const { searchParams } = new URL(request.url);
     const yearParam = searchParams.get("year");
+    const revYearParam = searchParams.get("revYear");
     const selectedYear = yearParam ? parseInt(yearParam, 10) : new Date().getFullYear();
+    const selectedRevYear = revYearParam ? parseInt(revYearParam, 10) : selectedYear;
 
     const now = new Date();
     const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -73,6 +77,8 @@ export async function GET(request: Request) {
     const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
     const startOfSelectedYear = new Date(selectedYear, 0, 1);
     const endOfSelectedYear = new Date(selectedYear, 11, 31, 23, 59, 59, 999);
+    const startOfSelectedRevYear = new Date(selectedRevYear, 0, 1);
+    const endOfSelectedRevYear = new Date(selectedRevYear, 11, 31, 23, 59, 59, 999);
 
     const netRevenueExpr = {
       $sum: {
@@ -163,19 +169,35 @@ export async function GET(request: Request) {
                 { $group: { _id: null, total: netRevenueExpr } },
               ],
               contractsPerMonth: [
-                { $match: { createdAt: { $gte: startOfSelectedYear, $lte: endOfSelectedYear } } },
-                { $group: { _id: { $month: "$createdAt" }, count: { $sum: 1 } } },
+                {
+                  $addFields: {
+                    effectiveDate: { $ifNull: ["$startDate", "$createdAt"] },
+                  },
+                },
+                {
+                  $match: {
+                    status: { $ne: "Cancelled" },
+                    effectiveDate: { $gte: startOfSelectedYear, $lte: endOfSelectedYear },
+                  },
+                },
+                { $group: { _id: { $month: "$effectiveDate" }, count: { $sum: 1 } } },
                 { $sort: { _id: 1 } },
               ],
               revenuePerMonth: [
+                {
+                  $addFields: {
+                    effectiveDate: { $ifNull: ["$startDate", "$createdAt"] },
+                  },
+                },
                 {
                   $match: {
                     contractType: { $ne: "Personalized" },
                     personalizedPersonName: { $in: [null, ""] },
                     status: { $in: ["Active", "Completed"] },
+                    effectiveDate: { $gte: startOfSelectedRevYear, $lte: endOfSelectedRevYear },
                   },
                 },
-                { $group: { _id: { $month: "$createdAt" }, revenue: netRevenueExpr } },
+                { $group: { _id: { $month: "$effectiveDate" }, revenue: netRevenueExpr } },
                 { $sort: { _id: 1 } },
               ],
               mostRented: [
@@ -276,7 +298,9 @@ export async function GET(request: Request) {
     });
 
     const mostRentedCarsData = mostRented.map((item: any) => ({
+      unitId: item.unit?._id ? String(item.unit._id) : item._id ? String(item._id) : "",
       name: item.unit ? `${item.unit.make} ${item.unit.model}` : "Unknown Vehicle",
+      plate: item.unit?.plate || "",
       value: item.count,
     }));
 
@@ -426,6 +450,259 @@ export async function GET(request: Request) {
       // Fallback safely to zeros if finance tables empty/unavailable
     }
 
+    // ===== Operations Command Center (Today's Dispatch, Needs Attention, Idle Fleet, Aged Debtors) =====
+    let commandCenter: any = {
+      fleetUtilisationPct: totalUnits > 0 ? Math.round((rentedUnits / totalUnits) * 100) : 0,
+      todayCollections: { total: 0, cash: 0, card: 0, transfer: 0 },
+      todayPickups: [],
+      todayReturns: [],
+      needsAttention: [],
+      idleVehicles: [],
+      agedDebtors: [],
+      activeBlacklistCount: 0,
+    };
+
+    try {
+      const bizDayStart = getBusinessStartOfDayUTC(now);
+      const bizDayEnd = getBusinessEndOfDayUTC(now);
+      const in30Days = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+      const [
+        todayPickupsRaw,
+        todayReturnsRaw,
+        overdueContractsRaw,
+        todayPaymentsRaw,
+        allUnitsRaw,
+        latestContractsByUnit,
+        openInvoicesRaw,
+        activeBlacklistCount,
+      ] = await Promise.all([
+        Contract.find({
+          status: { $in: ["Draft", "Active"] },
+          startDate: { $gte: bizDayStart, $lte: bizDayEnd },
+        })
+          .select("_id contractNumber checkoutTime status deliveryStatus pickupLocation clientId unitId deliveryDriverId driverId personalizedPersonName remoteSignedAt")
+          .populate({ path: "clientId", select: "name phone", strictPopulate: false })
+          .populate({ path: "unitId", select: "make model plate", strictPopulate: false })
+          .populate({ path: "deliveryDriverId", select: "name", strictPopulate: false })
+          .sort({ startDate: 1 })
+          .limit(10)
+          .lean(),
+        Contract.find({
+          status: "Active",
+          endDate: { $gte: bizDayStart, $lte: bizDayEnd },
+        })
+          .select("_id contractNumber checkinTime checkoutTime status deliveryStatus clientId unitId returnDriverId driverId personalizedPersonName")
+          .populate({ path: "clientId", select: "name phone", strictPopulate: false })
+          .populate({ path: "unitId", select: "make model plate", strictPopulate: false })
+          .populate({ path: "returnDriverId", select: "name", strictPopulate: false })
+          .sort({ endDate: 1 })
+          .limit(10)
+          .lean(),
+        Contract.find({
+          status: "Active",
+          endDate: { $lt: bizDayStart },
+        })
+          .select("_id contractNumber endDate clientId unitId personalizedPersonName")
+          .populate({ path: "clientId", select: "name", strictPopulate: false })
+          .populate({ path: "unitId", select: "make model plate", strictPopulate: false })
+          .sort({ endDate: 1 })
+          .limit(6)
+          .lean(),
+        Payment.find({
+          status: "Completed",
+          direction: "inflow",
+          paidAt: { $gte: bizDayStart, $lte: bizDayEnd },
+        })
+          .select("method amount category")
+          .lean(),
+        Unit.find({})
+          .select("_id make model plate status registrationExpiry insuranceExpiry createdAt")
+          .lean(),
+        Contract.aggregate([
+          { $match: { status: { $in: ["Active", "Completed"] } } },
+          { $group: { _id: "$unitId", lastEnd: { $max: "$endDate" } } },
+        ]),
+        Invoice.find({
+          remainingAmount: { $gt: 0 },
+          status: { $nin: ["Cancelled", "WrittenOff", "Paid", "Overpaid"] },
+        })
+          .select("_id invoiceNumber customerName clientId remainingAmount dueDate issuedAt autoChargeStatus")
+          .sort({ dueDate: 1 })
+          .lean(),
+        BlacklistEntry.countDocuments({ status: "Active" }),
+      ]);
+
+      // Today's Collections split
+      let colTotal = 0;
+      let colCash = 0;
+      let colCard = 0;
+      let colTransfer = 0;
+      for (const p of todayPaymentsRaw as any[]) {
+        if (p.category === "DepositTaken") continue;
+        const amt = Number(p.amount || 0);
+        colTotal += amt;
+        const m = String(p.method || "").toLowerCase();
+        if (m.includes("cash")) colCash += amt;
+        else if (m.includes("card") || m.includes("stripe") || m.includes("pos")) colCard += amt;
+        else colTransfer += amt;
+      }
+
+      // Build Needs Attention queue
+      const needsAttention: Array<{
+        id: string;
+        severity: "red" | "blue";
+        category: string;
+        title: string;
+        subtitle: string;
+        href: string;
+        cta: string;
+      }> = [];
+
+      for (const ov of overdueContractsRaw as any[]) {
+        const daysLate = Math.max(1, Math.floor((Date.now() - new Date(ov.endDate).getTime()) / 86400000));
+        needsAttention.push({
+          id: `ov-${ov._id}`,
+          severity: "red",
+          category: "Overdue Return",
+          title: `${ov.unitId ? `${ov.unitId.make} ${ov.unitId.model} (${ov.unitId.plate})` : "Vehicle"} — ${daysLate}d late`,
+          subtitle: `Contract #${ov.contractNumber || String(ov._id).slice(-6)} • ${ov.clientId?.name || ov.personalizedPersonName || "Client"}`,
+          href: `/bookings/${ov._id}`,
+          cta: "Open Contract",
+        });
+      }
+
+      for (const inv of openInvoicesRaw as any[]) {
+        if (inv.autoChargeStatus === "Declined" || inv.autoChargeStatus === "ManualReview") {
+          needsAttention.push({
+            id: `decl-${inv._id}`,
+            severity: "red",
+            category: "Card Declined",
+            title: `${inv.customerName} — AED ${Number(inv.remainingAmount || 0).toLocaleString()}`,
+            subtitle: `Invoice ${inv.invoiceNumber} requires retry or payment link`,
+            href: `/finance/invoices/${inv._id}`,
+            cta: "Collect",
+          });
+        }
+      }
+
+      if (financeOverview.postReturnNewTollsCount > 0) {
+        needsAttention.push({
+          id: "post-return-tolls",
+          severity: "red",
+          category: "Post-Return Fines",
+          title: `${financeOverview.postReturnNewTollsCount} NEW fine/toll record(s) arrived after return`,
+          subtitle: "Matched to completed contracts — ready to invoice & charge",
+          href: "/tolls-fines",
+          cta: "Review Now",
+        });
+      }
+
+      // Expiring Unit Registration / Insurance within 30 days
+      for (const u of allUnitsRaw as any[]) {
+        const checkDoc = (field: "registrationExpiry" | "insuranceExpiry", label: string) => {
+          const val = u[field];
+          if (!val) return;
+          const d = new Date(val);
+          if (isNaN(d.getTime()) || d > in30Days) return;
+          const daysLeft = Math.ceil((d.getTime() - Date.now()) / 86400000);
+          needsAttention.push({
+            id: `doc-${u._id}-${field}`,
+            severity: daysLeft <= 7 ? "red" : "blue",
+            category: label,
+            title: `${u.make} ${u.model} (${u.plate})`,
+            subtitle: daysLeft < 0 ? `${label} expired ${Math.abs(daysLeft)}d ago` : `${label} expires in ${daysLeft} day(s)`,
+            href: `/units/${u._id}`,
+            cta: "Open Unit",
+          });
+        };
+        checkDoc("registrationExpiry", "Registration");
+        checkDoc("insuranceExpiry", "Insurance");
+      }
+
+      // Idle Vehicles (Available for 7+ days without an active/recent contract)
+      const lastEndMap = new Map<string, number>(
+        (latestContractsByUnit as any[]).map((x) => [String(x._id), new Date(x.lastEnd).getTime()])
+      );
+      const idleVehicles = (allUnitsRaw as any[])
+        .filter((u) => u.status === "Available")
+        .map((u) => {
+          const lastTs = lastEndMap.get(String(u._id)) || new Date(u.createdAt || Date.now()).getTime();
+          const idleDays = Math.max(0, Math.floor((Date.now() - lastTs) / 86400000));
+          return {
+            _id: String(u._id),
+            name: `${u.make} ${u.model}`,
+            plate: u.plate,
+            idleDays,
+          };
+        })
+        .filter((u) => u.idleDays >= 7)
+        .sort((a, b) => b.idleDays - a.idleDays)
+        .slice(0, 6);
+
+      // Aged Debtors (Overdue open invoices grouped by customer)
+      const debtorMap = new Map<string, { customerName: string; clientId?: string; amountDue: number; daysOverdue: number; invoiceId: string }>();
+      for (const inv of openInvoicesRaw as any[]) {
+        const due = new Date(inv.dueDate || inv.issuedAt);
+        const daysOverdue = Math.max(0, Math.floor((Date.now() - due.getTime()) / 86400000));
+        const key = String(inv.clientId || inv.customerName);
+        const existing = debtorMap.get(key);
+        if (!existing) {
+          debtorMap.set(key, {
+            customerName: inv.customerName || "Customer",
+            clientId: inv.clientId ? String(inv.clientId) : undefined,
+            amountDue: Number(inv.remainingAmount || 0),
+            daysOverdue,
+            invoiceId: String(inv._id),
+          });
+        } else {
+          existing.amountDue = roundMoney(existing.amountDue + Number(inv.remainingAmount || 0));
+          existing.daysOverdue = Math.max(existing.daysOverdue, daysOverdue);
+        }
+      }
+      const agedDebtors = Array.from(debtorMap.values())
+        .sort((a, b) => b.amountDue - a.amountDue)
+        .slice(0, 5);
+
+      commandCenter = {
+        fleetUtilisationPct: totalUnits > 0 ? Math.round((rentedUnits / totalUnits) * 100) : 0,
+        todayCollections: {
+          total: roundMoney(colTotal),
+          cash: roundMoney(colCash),
+          card: roundMoney(colCard),
+          transfer: roundMoney(colTransfer),
+        },
+        todayPickups: (todayPickupsRaw as any[]).map((c) => ({
+          _id: String(c._id),
+          contractNumber: c.contractNumber,
+          time: c.checkoutTime || "10:00 AM",
+          status: c.status,
+          deliveryStatus: c.deliveryStatus,
+          remotelySigned: Boolean(c.remoteSignedAt),
+          vehicle: c.unitId ? `${c.unitId.make} ${c.unitId.model}` : "Vehicle",
+          plate: c.unitId?.plate || "",
+          customer: c.clientId?.name || c.personalizedPersonName || "Client",
+          driver: c.deliveryDriverId?.name || "Unassigned",
+          location: c.pickupLocation || "",
+        })),
+        todayReturns: (todayReturnsRaw as any[]).map((c) => ({
+          _id: String(c._id),
+          contractNumber: c.contractNumber,
+          time: c.checkinTime || c.checkoutTime || "10:00 AM",
+          vehicle: c.unitId ? `${c.unitId.make} ${c.unitId.model}` : "Vehicle",
+          plate: c.unitId?.plate || "",
+          customer: c.clientId?.name || c.personalizedPersonName || "Client",
+          driver: c.returnDriverId?.name || "Office / Unassigned",
+        })),
+        needsAttention: needsAttention.slice(0, 8),
+        idleVehicles,
+        agedDebtors,
+        activeBlacklistCount,
+      };
+    } catch {
+      // Keep safe defaults
+    }
+
     return NextResponse.json({
       stats: {
         totalRevenue: `AED ${revenueThisMonth.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`, // Show this month's revenue cleanly formatted
@@ -451,6 +728,7 @@ export async function GET(request: Request) {
       upcomingReturns,
       financeOverview,
       tollsConnections,
+      commandCenter,
     });
   } catch (error: any) {
     return NextResponse.json(

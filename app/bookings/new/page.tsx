@@ -43,6 +43,7 @@ import { matchesUnitSearch } from "@/lib/unit-search";
 import { ExecutiveCarIcon } from "@/components/icons/ExecutiveCarIcon";
 import StatusBadge from "@/components/ui/StatusBadge";
 import TimeSelect from "@/components/ui/TimeSelect";
+import ClientReadinessBanner from "@/components/clients/ClientReadinessBanner";
 import { useToast } from "@/components/providers/ToastProvider";
 import CreateClientModal from "@/components/modals/CreateClientModal";
 import CreateCompanyModal from "@/components/modals/CreateCompanyModal";
@@ -2039,6 +2040,11 @@ function NewRentalAdminPageContent() {
             )}
           </div>
         )}
+
+      {/* Ready-to-Rent & Blacklist Live Alert for Selected Customer */}
+      {selectedClient && (
+        <ClientReadinessBanner clientId={selectedClient} compact />
+      )}
 
       {!clientSearchQuery && typeFilteredClients.length > 8 && (
         <p className="text-[11px] text-text-muted">

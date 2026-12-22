@@ -25,6 +25,7 @@ import {
   Loader2,
   TrendingUp,
   ShieldAlert,
+  Ban,
 } from "lucide-react";
 import LineChartComponent from "@/components/charts/LineChart";
 import BarChartComponent from "@/components/charts/BarChart";
@@ -76,14 +77,6 @@ function getActivityMeta(type: string) {
   }
 }
 
-const rankColors = ["#10B981", "#9CA3AF", "#2563EB"];
-const progressGradients = [
-  "linear-gradient(90deg, #10B981 0%, #34D399 100%)",
-  "linear-gradient(90deg, #9CA3AF 0%, #D1D5DB 100%)",
-  "linear-gradient(90deg, #2563EB 0%, #60A5FA 100%)",
-  "linear-gradient(90deg, #3B82F6 0%, #60A5FA 100%)",
-];
-
 // Default empty state
 const emptyStats = {
   totalRevenue: "AED 0",
@@ -107,7 +100,9 @@ const emptyStats = {
 export default function Dashboard() {
   const currentYear = new Date().getFullYear();
   const [rentalsYear, setRentalsYear] = useState(currentYear);
-  const cachedData = typeof window !== "undefined" ? getClientCache<any>(`dashboard_${currentYear}`) : null;
+  const [revenueYear, setRevenueYear] = useState(currentYear);
+  const [commandTab, setCommandTab] = useState<"attention" | "dispatch" | "fleet">("attention");
+  const cachedData = typeof window !== "undefined" ? getClientCache<any>(`dashboard_${currentYear}_${currentYear}`) : null;
   const [data, setData] = useState<any>(cachedData);
   const [loading, setLoading] = useState(!cachedData);
   const [error, setError] = useState<string | null>(null);
@@ -115,9 +110,10 @@ export default function Dashboard() {
   const [isUnitModalOpen, setIsUnitModalOpen] = useState(false);
   const [isChartUpdating, setIsChartUpdating] = useState(false);
 
-  const fetchDashboardData = async (year: number, isInitial = false, retryCount = 0) => {
+  const fetchDashboardData = async (year: number, revYr: number = revenueYear, isInitial = false, retryCount = 0) => {
     const MAX_RETRIES = 3;
-    const hasCache = Boolean(getClientCache(`dashboard_${year}`));
+    const cacheKey = `dashboard_${year}_${revYr}`;
+    const hasCache = Boolean(getClientCache(cacheKey));
     if (isInitial) {
       if (!hasCache && !data) setLoading(true);
     } else {
@@ -125,7 +121,7 @@ export default function Dashboard() {
     }
 
     try {
-      const res = await fetch(`/api/dashboard?year=${year}`, { cache: 'no-store' });
+      const res = await fetch(`/api/dashboard?year=${year}&revYear=${revYr}`, { cache: 'no-store' });
       if (!res.ok) {
         const errBody = await res.json().catch(() => null);
         const detail = errBody?.message || errBody?.error;
@@ -136,14 +132,14 @@ export default function Dashboard() {
         throw new Error("Invalid dashboard response payload");
       }
       setData(json);
-      setClientCache(`dashboard_${year}`, json);
+      setClientCache(cacheKey, json);
       setError(null);
     } catch (err: any) {
       console.error(`Dashboard fetch error (attempt ${retryCount + 1}):`, err);
       if (retryCount < MAX_RETRIES) {
         const delay = Math.min(1000 * Math.pow(2, retryCount), 4000);
         await new Promise(res => setTimeout(res, delay));
-        return fetchDashboardData(year, isInitial, retryCount + 1);
+        return fetchDashboardData(year, revYr, isInitial, retryCount + 1);
       }
       if (!data) setError(err.message);
     } finally {
@@ -153,13 +149,19 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    fetchDashboardData(rentalsYear, true);
+    fetchDashboardData(rentalsYear, revenueYear, true);
   }, []);
 
   const handleYearChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const year = parseInt(e.target.value);
+    const year = parseInt(e.target.value, 10);
     setRentalsYear(year);
-    fetchDashboardData(year, false);
+    fetchDashboardData(year, revenueYear, false);
+  };
+
+  const handleRevenueYearChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const year = parseInt(e.target.value, 10);
+    setRevenueYear(year);
+    fetchDashboardData(rentalsYear, year, false);
   };
 
   const stats = data?.stats || emptyStats;
@@ -171,9 +173,25 @@ export default function Dashboard() {
     { name: "Reserved", value: 0, color: "#0EA5E9" },
     { name: "Maintenance", value: 0, color: "#E53935" },
   ];
-  const mostRentedCarsData = data?.mostRentedCarsData || [];
   const recentActivity = data?.recentActivity || [];
   const upcomingReturns = data?.upcomingReturns || [];
+
+  // Computed summary metrics for Rentals per Month & Revenue History headers
+  const totalYearRentals = rentalsPerMonthData.reduce((acc: number, d: any) => acc + Number(d.rentals || 0), 0);
+  const peakRentalMonth = rentalsPerMonthData.reduce(
+    (best: any, d: any) => (Number(d.rentals || 0) > Number(best.rentals || 0) ? d : best),
+    { month: "—", rentals: 0 }
+  );
+  const activeRentalMonths = rentalsPerMonthData.filter((d: any) => Number(d.rentals || 0) > 0).length;
+  const avgMonthlyRentals = activeRentalMonths > 0 ? (totalYearRentals / activeRentalMonths).toFixed(1) : "0";
+
+  const totalYearRevenue = revenueChartData.reduce((acc: number, d: any) => acc + Number(d.revenue || 0), 0);
+  const peakRevenueMonth = revenueChartData.reduce(
+    (best: any, d: any) => (Number(d.revenue || 0) > Number(best.revenue || 0) ? d : best),
+    { month: "—", revenue: 0 }
+  );
+  const activeRevMonths = revenueChartData.filter((d: any) => Number(d.revenue || 0) > 0).length;
+  const avgMonthlyRevenue = activeRevMonths > 0 ? Math.round(totalYearRevenue / activeRevMonths) : 0;
 
   const secondaryStats = [
     { label: "Available Cars", value: stats.availableVehicles, color: "#22C55E", icon: ExecutiveCarIcon, href: "/units?status=Available" },
@@ -323,112 +341,469 @@ export default function Dashboard() {
         })}
       </div>
 
-      {/* ===== UAE Finance Summary & Authority Connections (Salik / Darb / RTA / Dubai Police) ===== */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 animate-fade-in-up stagger-5">
-        <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
-              <Wallet size={16} className="text-red-600" />
-              UAE Finance & Deposits Snapshot
-            </h2>
-            <Link href="/finance" className="text-xs font-semibold text-red-600 hover:underline">
-              Open Finance →
-            </Link>
+      {/* ===== Clean Operations & UAE Finance Command Row ===== */}
+      <div className="grid grid-cols-12 gap-5 animate-fade-in-up stagger-5">
+        {/* Left: Unified Operations Center (Tabbed, spacious, zero clutter) */}
+        <div className="col-span-12 xl:col-span-7 bg-card border border-border rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            {/* Card Header + Inline Tabs */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/70">
+              <div>
+                <h2 className="text-base font-bold text-text-primary flex items-center gap-2">
+                  <span>Operations Center</span>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                    {data?.commandCenter?.fleetUtilisationPct || 0}% utilised
+                  </span>
+                </h2>
+                <p className="text-xs text-text-muted mt-0.5">
+                  Collected today:{" "}
+                  <strong className="text-text-primary font-semibold">
+                    AED {Number(data?.commandCenter?.todayCollections?.total || 0).toLocaleString()}
+                  </strong>
+                  {" · "}
+                  {(data?.commandCenter?.todayPickups?.length || 0)} pickup(s),{" "}
+                  {(data?.commandCenter?.todayReturns?.length || 0)} return(s)
+                </p>
+              </div>
+
+              <div className="inline-flex p-1 bg-surface rounded-xl border border-border/60 w-fit">
+                {[
+                  {
+                    id: "attention" as const,
+                    label: "Attention",
+                    count: data?.commandCenter?.needsAttention?.length || 0,
+                  },
+                  {
+                    id: "dispatch" as const,
+                    label: "Today",
+                    count:
+                      (data?.commandCenter?.todayPickups?.length || 0) +
+                      (data?.commandCenter?.todayReturns?.length || 0),
+                  },
+                  {
+                    id: "fleet" as const,
+                    label: "Idle & Due",
+                    count:
+                      (data?.commandCenter?.idleVehicles?.length || 0) +
+                      (data?.commandCenter?.agedDebtors?.length || 0),
+                  },
+                ].map((tab) => {
+                  const active = commandTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setCommandTab(tab.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                        active
+                          ? "bg-white text-text-primary shadow-xs"
+                          : "text-text-secondary hover:text-text-primary"
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      {tab.count > 0 && (
+                        <span
+                          className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                            tab.id === "attention"
+                              ? "bg-red-50 text-red-600"
+                              : active
+                              ? "bg-blue-50 text-blue-700"
+                              : "bg-gray-200/80 text-text-secondary"
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Tab Content */}
+            <div className="pt-3">
+              {commandTab === "attention" && (
+                (data?.commandCenter?.needsAttention || []).length === 0 ? (
+                  <div className="py-10 text-center">
+                    <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2.5">
+                      <CheckCircle size={20} />
+                    </div>
+                    <p className="text-sm font-bold text-text-primary">All Clear — Zero Urgent Alerts</p>
+                    <p className="text-xs text-text-muted mt-0.5">
+                      No overdue returns, declined cards, or expiring fleet documents.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border/60 max-h-[235px] overflow-y-auto scrollbar-thin">
+                    {(data.commandCenter.needsAttention || []).map((item: any) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 py-2.5 px-1 hover:bg-gray-50/70 rounded-lg transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              item.severity === "red" ? "bg-red-600" : "bg-blue-600"
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`text-[10px] font-bold uppercase tracking-wide ${
+                                  item.severity === "red" ? "text-red-600" : "text-blue-600"
+                                }`}
+                              >
+                                {item.category}
+                              </span>
+                              <span className="text-xs sm:text-sm font-semibold text-text-primary truncate">
+                                {item.title}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-text-muted truncate">{item.subtitle}</p>
+                          </div>
+                        </div>
+                        <Link
+                          href={item.href}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-white hover:bg-gray-50 text-[11px] font-semibold text-text-primary shrink-0 transition-colors"
+                        >
+                          <span>{item.cta}</span>
+                          <ArrowRight size={11} className="text-text-muted" />
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                )
+              )}
+
+              {commandTab === "dispatch" && (
+                (data?.commandCenter?.todayPickups?.length || 0) === 0 &&
+                (data?.commandCenter?.todayReturns?.length || 0) === 0 ? (
+                  <div className="py-10 text-center">
+                    <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2.5">
+                      <CalendarClock size={20} />
+                    </div>
+                    <p className="text-sm font-bold text-text-primary">No Pickups or Returns Today</p>
+                    <p className="text-xs text-text-muted mt-0.5">
+                      Schedule a new handover or check the{" "}
+                      <Link href="/calendar" className="text-blue-600 font-semibold hover:underline">
+                        Calendar
+                      </Link>
+                      .
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border/60 max-h-[235px] overflow-y-auto scrollbar-thin">
+                    {(data?.commandCenter?.todayPickups || []).map((p: any) => (
+                      <Link
+                        key={`pk-${p._id}`}
+                        href={`/bookings/${p._id}`}
+                        className="flex items-center justify-between gap-3 py-2.5 px-1 hover:bg-gray-50/70 rounded-lg transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80 text-[10px] font-bold shrink-0">
+                            PICKUP
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-semibold text-text-primary truncate">
+                              {p.vehicle} <span className="text-xs font-mono text-text-muted">({p.plate})</span>
+                            </p>
+                            <p className="text-[11px] text-text-muted truncate">
+                              {p.customer} • Driver: {p.driver}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {p.remotelySigned && (
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                              Signed
+                            </span>
+                          )}
+                          <span className="text-xs font-bold text-text-secondary">{p.time}</span>
+                        </div>
+                      </Link>
+                    ))}
+                    {(data?.commandCenter?.todayReturns || []).map((r: any) => (
+                      <Link
+                        key={`rt-${r._id}`}
+                        href={`/bookings/${r._id}`}
+                        className="flex items-center justify-between gap-3 py-2.5 px-1 hover:bg-gray-50/70 rounded-lg transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10px] font-bold shrink-0">
+                            RETURN
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-semibold text-text-primary truncate">
+                              {r.vehicle} <span className="text-xs font-mono text-text-muted">({r.plate})</span>
+                            </p>
+                            <p className="text-[11px] text-text-muted truncate">
+                              {r.customer} • {r.driver}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-xs font-bold text-text-secondary shrink-0">{r.time}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )
+              )}
+
+              {commandTab === "fleet" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                        Idle Fleet (7+ Days)
+                      </span>
+                      <Link href="/units" className="text-[11px] font-semibold text-blue-600 hover:underline">
+                        Units →
+                      </Link>
+                    </div>
+                    {(data?.commandCenter?.idleVehicles || []).length === 0 ? (
+                      <p className="text-xs text-text-muted py-4">All available vehicles rented recently.</p>
+                    ) : (
+                      <div className="divide-y divide-border/50 border border-border/70 rounded-xl overflow-hidden bg-surface/40">
+                        {(data.commandCenter.idleVehicles || []).slice(0, 4).map((v: any) => (
+                          <Link
+                            key={v._id}
+                            href={`/units/${v._id}`}
+                            className="flex items-center justify-between px-3 py-2 text-xs hover:bg-white transition-colors"
+                          >
+                            <span className="font-semibold text-text-primary truncate">
+                              {v.name} <span className="text-[11px] text-text-muted font-normal">({v.plate})</span>
+                            </span>
+                            <span className="text-[11px] font-bold text-blue-600 shrink-0 ml-2">
+                              {v.idleDays}d free
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                        Open Receivables
+                      </span>
+                      <Link href="/finance/invoices?openOnly=true" className="text-[11px] font-semibold text-red-600 hover:underline">
+                        Invoices →
+                      </Link>
+                    </div>
+                    {(data?.commandCenter?.agedDebtors || []).length === 0 ? (
+                      <p className="text-xs text-emerald-700 font-medium py-4">Zero overdue receivables.</p>
+                    ) : (
+                      <div className="divide-y divide-border/50 border border-border/70 rounded-xl overflow-hidden bg-surface/40">
+                        {(data.commandCenter.agedDebtors || []).slice(0, 4).map((d: any, i: number) => (
+                          <Link
+                            key={i}
+                            href={`/finance/invoices/${d.invoiceId}`}
+                            className="flex items-center justify-between px-3 py-2 text-xs hover:bg-white transition-colors"
+                          >
+                            <span className="font-semibold text-text-primary truncate">
+                              {d.customerName}
+                              {d.daysOverdue > 0 && (
+                                <span className="text-[10px] text-red-600 font-bold ml-1">({d.daysOverdue}d)</span>
+                              )}
+                            </span>
+                            <span className="text-[11px] font-bold text-red-600 shrink-0 ml-2">
+                              AED {Number(d.amountDue || 0).toLocaleString()}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <Link href="/finance/payments?tab=deposits" className="rounded-xl border border-blue-200 bg-blue-50/50 p-3 hover:shadow-xs transition">
-              <div className="text-[10px] font-bold uppercase text-blue-800">Deposits Held</div>
-              <div className="text-sm font-extrabold text-blue-950 mt-1">
-                AED {Number(data?.financeOverview?.depositsHeld || 0).toLocaleString()}
-              </div>
-            </Link>
-            <Link href="/finance/invoices?openOnly=true" className="rounded-xl border border-border bg-zinc-50/70 p-3 hover:shadow-xs transition">
-              <div className="text-[10px] font-bold uppercase text-text-muted">Receivables Due</div>
-              <div className="text-sm font-extrabold text-red-600 mt-1">
-                AED {Number(data?.financeOverview?.outstandingReceivables || 0).toLocaleString()}
-              </div>
-            </Link>
-            <Link href="/finance" className="rounded-xl border border-border bg-zinc-50/70 p-3 hover:shadow-xs transition">
-              <div className="text-[10px] font-bold uppercase text-text-muted">Monthly Net Flow</div>
-              <div className="text-sm font-extrabold text-emerald-700 mt-1">
-                AED {Number(data?.financeOverview?.netProfitThisMonth || 0).toLocaleString()}
-              </div>
-            </Link>
-            <Link href="/finance" className="rounded-xl border border-border bg-zinc-50/70 p-3 hover:shadow-xs transition">
-              <div className="text-[10px] font-bold uppercase text-text-muted">Action Queue</div>
-              <div className="text-sm font-extrabold text-zinc-900 mt-1">
-                {(data?.financeOverview?.declinedAutoChargesCount || 0) + (data?.financeOverview?.postReturnNewTollsCount || 0)} alerts
-              </div>
-            </Link>
+
+          {/* Clean Footer Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-border/60 text-xs text-text-muted">
+            <div className="flex items-center gap-4">
+              <span>
+                Cash:{" "}
+                <strong className="text-text-secondary">
+                  AED {Number(data?.commandCenter?.todayCollections?.cash || 0).toLocaleString()}
+                </strong>
+              </span>
+              <span>
+                Card:{" "}
+                <strong className="text-text-secondary">
+                  AED {Number(data?.commandCenter?.todayCollections?.card || 0).toLocaleString()}
+                </strong>
+              </span>
+            </div>
+            {(data?.commandCenter?.activeBlacklistCount || 0) > 0 && (
+              <Link
+                href="/blacklist"
+                className="inline-flex items-center gap-1 text-red-600 font-semibold hover:underline"
+              >
+                <Ban size={12} /> {data.commandCenter.activeBlacklistCount} Active Blacklist Record(s)
+              </Link>
+            )}
           </div>
         </div>
 
-        <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
-              <ShieldAlert size={16} className="text-red-600" />
-              UAE Authority Connections (Tolls & Fines)
-            </h2>
-            <Link href="/tolls-fines" className="text-xs font-semibold text-red-600 hover:underline">
-              Manage Tolls & Fines →
+        {/* Right: Clean Finance Snapshot + UAE Portals */}
+        <div className="col-span-12 xl:col-span-5 bg-card border border-border rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between pb-3 border-b border-border/70">
+            <div>
+              <h2 className="text-base font-bold text-text-primary">UAE Finance &amp; Tolls</h2>
+              <p className="text-xs text-text-muted mt-0.5">Live treasury, VAT &amp; portal charges</p>
+            </div>
+            <div className="flex items-center gap-3 text-xs font-semibold">
+              <Link href="/finance" className="text-blue-600 hover:underline">
+                Finance →
+              </Link>
+              <Link href="/tolls-fines" className="text-brand hover:underline">
+                Tolls →
+              </Link>
+            </div>
+          </div>
+
+          {/* Clean 2x2 Finance Grid (Crisp white cards with left dot, no pastel clutter) */}
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              href="/finance/payments?tab=deposits"
+              className="rounded-xl border border-border/80 bg-surface/50 hover:bg-white hover:border-blue-300 p-3.5 transition-all"
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary">
+                <span className="w-2 h-2 rounded-full bg-blue-600" />
+                Deposits Held
+              </div>
+              <div className="text-base font-bold text-text-primary mt-1">
+                AED {Number(data?.financeOverview?.depositsHeld || 0).toLocaleString()}
+              </div>
+            </Link>
+            <Link
+              href="/finance/invoices?openOnly=true"
+              className="rounded-xl border border-border/80 bg-surface/50 hover:bg-white hover:border-red-300 p-3.5 transition-all"
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary">
+                <span className="w-2 h-2 rounded-full bg-red-600" />
+                Receivables Due
+              </div>
+              <div className="text-base font-bold text-red-600 mt-1">
+                AED {Number(data?.financeOverview?.outstandingReceivables || 0).toLocaleString()}
+              </div>
+            </Link>
+            <Link
+              href="/finance"
+              className="rounded-xl border border-border/80 bg-surface/50 hover:bg-white hover:border-emerald-300 p-3.5 transition-all"
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary">
+                <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                Monthly Net Flow
+              </div>
+              <div className="text-base font-bold text-emerald-700 mt-1">
+                AED {Number(data?.financeOverview?.netProfitThisMonth || 0).toLocaleString()}
+              </div>
+            </Link>
+            <Link
+              href="/finance/accounts"
+              className="rounded-xl border border-border/80 bg-surface/50 hover:bg-white hover:border-blue-300 p-3.5 transition-all"
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary">
+                <span className="w-2 h-2 rounded-full bg-sky-500" />
+                Net UAE VAT (5%)
+              </div>
+              <div className="text-base font-bold text-text-primary mt-1">
+                AED {Number(data?.financeOverview?.vatNetPayable || 0).toLocaleString()}
+              </div>
             </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {[
-              { label: "RTA", stats: data?.tollsConnections?.rta, cls: "border-red-200 bg-red-50/50", Icon: RtaLogoIcon },
-              { label: "سالك Salik", stats: data?.tollsConnections?.salik, cls: "border-blue-200 bg-blue-50/50", Icon: SalikLogoIcon },
-              { label: "Darb درب", stats: data?.tollsConnections?.darb, cls: "border-sky-200 bg-sky-50/50", Icon: DarbLogoIcon },
-              { label: "Dubai Police", stats: data?.tollsConnections?.dubaiPolice, cls: "border-emerald-200 bg-emerald-50/50", Icon: DubaiPoliceLogoIcon },
-            ].map((c) => {
-              const Icon = c.Icon;
-              return (
-                <Link key={c.label} href="/tolls-fines" className={`rounded-xl border p-3 hover:shadow-xs transition ${c.cls}`}>
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-[10px] font-extrabold uppercase text-zinc-700">{c.label}</span>
-                    <Icon size={16} />
-                  </div>
-                  <div className="text-sm font-extrabold text-zinc-900 mt-1.5">
-                    AED {Number(c.stats?.amount || 0).toLocaleString()}
-                  </div>
-                  <div className="text-[10px] text-zinc-500 mt-0.5">
-                    {c.stats?.count || 0} items {c.stats?.pendingCount ? `(${c.stats.pendingCount} due)` : ""}
-                  </div>
-                </Link>
-              );
-            })}
+
+          {/* Clean UAE Portals Strip */}
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-text-muted mb-2">
+              UAE Authorities Summary
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { label: "RTA", stats: data?.tollsConnections?.rta, Icon: RtaLogoIcon },
+                { label: "Salik", stats: data?.tollsConnections?.salik, Icon: SalikLogoIcon },
+                { label: "Darb", stats: data?.tollsConnections?.darb, Icon: DarbLogoIcon },
+                { label: "Police", stats: data?.tollsConnections?.dubaiPolice, Icon: DubaiPoliceLogoIcon },
+              ].map((c) => {
+                const Icon = c.Icon;
+                return (
+                  <Link
+                    key={c.label}
+                    href="/tolls-fines"
+                    className="rounded-xl border border-border/80 bg-white hover:border-gray-300 hover:shadow-xs p-2.5 transition-all"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[11px] font-bold text-text-secondary">{c.label}</span>
+                      <Icon size={15} />
+                    </div>
+                    <div className="text-xs font-extrabold text-text-primary mt-1.5 truncate">
+                      AED {Number(c.stats?.amount || 0).toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-text-muted mt-0.5">
+                      {c.stats?.count || 0} item(s)
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
 
       {/* ===== Charts Row 1 ===== */}
       <div className="grid grid-cols-12 gap-6">
-        {/* Rentals Per Month Chart */}
-        <div className="col-span-12 lg:col-span-8 bg-card rounded-2xl border border-border p-6 card-hover animate-fade-in-up stagger-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-base font-bold text-text-primary">Rentals per Month</h2>
-              <p className="text-xs text-text-muted mt-0.5">Monthly rental volume overview</p>
+        {/* Rentals Per Month Chart (Upgraded with summary stats + Royal Blue bars) */}
+        <div className="col-span-12 lg:col-span-8 bg-card rounded-2xl border border-border p-6 card-hover animate-fade-in-up stagger-6 flex flex-col justify-between">
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 className="text-base font-bold text-text-primary">Rentals per Month</h2>
+                <p className="text-xs text-text-muted mt-0.5">
+                  Contract volume by rental month ({rentalsYear})
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="hidden sm:flex items-center gap-3 text-xs bg-surface px-3 py-1.5 rounded-xl border border-border/60">
+                  <span>
+                    Total: <strong className="text-blue-600">{totalYearRentals}</strong>
+                  </span>
+                  <span className="text-border">|</span>
+                  <span>
+                    Peak:{" "}
+                    <strong className="text-text-primary">
+                      {peakRentalMonth.month} ({peakRentalMonth.rentals})
+                    </strong>
+                  </span>
+                  <span className="text-border">|</span>
+                  <span>
+                    Avg: <strong className="text-text-primary">{avgMonthlyRentals}/mo</strong>
+                  </span>
+                </div>
+                <select
+                  value={rentalsYear}
+                  onChange={handleYearChange}
+                  className="text-xs sm:text-sm font-semibold border border-border rounded-xl px-3 py-1.5 text-text-primary bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer"
+                >
+                  <option value={currentYear}>{currentYear}</option>
+                  <option value={currentYear - 1}>{currentYear - 1}</option>
+                  <option value={currentYear - 2}>{currentYear - 2}</option>
+                </select>
+              </div>
             </div>
-            <select 
-              value={rentalsYear}
-              onChange={handleYearChange}
-              className="text-sm border border-border rounded-lg px-3 py-1.5 text-text-secondary bg-white focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all cursor-pointer"
-            >
-              <option value={currentYear}>{currentYear}</option>
-              <option value={currentYear - 1}>{currentYear - 1}</option>
-              <option value={currentYear - 2}>{currentYear - 2}</option>
-            </select>
-          </div>
-          <div className={`transition-opacity duration-200 ${isChartUpdating ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
-            {rentalsPerMonthData.length > 0 ? (
-              <BarChartComponent
-                data={rentalsPerMonthData}
-                bars={[{ dataKey: "rentals", color: "#1E293B", gradientTo: "#475569", name: "Rentals" }]}
-                height={250}
-              />
-            ) : (
-              <div className="flex items-center justify-center h-[250px] text-text-muted text-sm">No rental data yet</div>
-            )}
+            <div className={`transition-opacity duration-200 ${isChartUpdating ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+              {rentalsPerMonthData.length > 0 ? (
+                <BarChartComponent
+                  data={rentalsPerMonthData}
+                  bars={[{ dataKey: "rentals", color: "#2563EB", gradientTo: "#60A5FA", name: "Contracts" }]}
+                  height={265}
+                  valueSuffix="contracts"
+                />
+              ) : (
+                <div className="flex items-center justify-center h-[265px] text-text-muted text-sm">No rental data yet</div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -441,12 +816,12 @@ export default function Dashboard() {
               data={vehicleAvailabilityData}
               centerLabel="Total"
               centerValue={stats.totalVehicles}
-              size={220}
-              innerRadius={70}
-              outerRadius={95}
+              size={210}
+              innerRadius={66}
+              outerRadius={90}
             />
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {vehicleAvailabilityData.map((item: any) => (
               <div key={item.name} className="flex items-center justify-between text-sm group/item hover:bg-gray-50 rounded-lg px-2 py-1.5 -mx-2 transition-colors">
                 <div className="flex items-center gap-2.5 text-text-secondary">
@@ -462,70 +837,59 @@ export default function Dashboard() {
 
       {/* ===== Charts Row 2 ===== */}
       <div className="grid grid-cols-12 gap-6">
-        {/* Revenue Chart */}
-        <div className="col-span-12 lg:col-span-8 bg-card rounded-2xl border border-border p-6 card-hover animate-fade-in-up">
-          <div className="flex items-center justify-between mb-6">
+        {/* Revenue History (Upgraded with live year filter, summary metrics & crisp formatting) */}
+        <div className="col-span-12 bg-card rounded-2xl border border-border p-6 card-hover animate-fade-in-up">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div>
               <h2 className="text-base font-bold text-text-primary">Revenue History</h2>
-              <p className="text-xs text-text-muted mt-0.5">Monthly revenue trend</p>
+              <p className="text-xs text-text-muted mt-0.5">
+                Monthly rental revenue trend in AED ({revenueYear})
+              </p>
             </div>
-            <select className="text-sm border border-border rounded-lg px-3 py-1.5 text-text-secondary bg-white focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all cursor-pointer">
-              <option>This Year</option>
-              <option>Last Year</option>
-            </select>
-          </div>
-          {revenueChartData.length > 0 ? (
-            <LineChartComponent
-              data={revenueChartData}
-              lines={[{ dataKey: "revenue", color: "#22C55E", name: "Revenue (AED)" }]}
-              height={250}
-              useArea
-            />
-          ) : (
-            <div className="flex items-center justify-center h-[250px] text-text-muted text-sm">No revenue data yet</div>
-          )}
-        </div>
-
-        {/* Most Rented Cars */}
-        <div className="col-span-12 lg:col-span-4 bg-card rounded-2xl border border-border p-6 card-hover animate-fade-in-up">
-          <div className="mb-6">
-            <h2 className="text-base font-bold text-text-primary">Most Rented</h2>
-          </div>
-          {mostRentedCarsData.length > 0 ? (
-            <div className="space-y-5">
-              {mostRentedCarsData.map((car: any, i: number) => {
-                const pct = mostRentedCarsData[0]?.value ? Math.round((car.value / mostRentedCarsData[0].value) * 100) : 0;
-                return (
-                  <div key={car.name} className="group/car">
-                    <div className="flex items-center gap-2.5 mb-2">
-                      <div
-                        className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0"
-                        style={{
-                          background: i < 3 ? `${rankColors[i]}18` : "#F3F4F6",
-                          color: i < 3 ? rankColors[i] : "#9CA3AF",
-                        }}
-                      >
-                        {i + 1}
-                      </div>
-                      <span className="font-medium text-sm text-text-primary truncate flex-1">{car.name}</span>
-                      <span className="text-xs text-text-muted font-medium whitespace-nowrap">{car.value} trips</span>
-                    </div>
-                    <div className="bg-gray-100 rounded-full h-1.5 ml-8 relative overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-700 ease-out"
-                        style={{
-                          width: `${pct}%`,
-                          background: progressGradients[i] || progressGradients[3],
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="flex items-center gap-2.5">
+              <div className="hidden sm:flex items-center gap-3 text-xs bg-surface px-3 py-1.5 rounded-xl border border-border/60">
+                <span>
+                  Total:{" "}
+                  <strong className="text-emerald-700">
+                    AED {totalYearRevenue.toLocaleString()}
+                  </strong>
+                </span>
+                <span className="text-border">|</span>
+                <span>
+                  Best:{" "}
+                  <strong className="text-text-primary">
+                    {peakRevenueMonth.month} (AED {Number(peakRevenueMonth.revenue || 0).toLocaleString()})
+                  </strong>
+                </span>
+                <span className="text-border">|</span>
+                <span>
+                  Avg: <strong className="text-text-primary">AED {avgMonthlyRevenue.toLocaleString()}/mo</strong>
+                </span>
+              </div>
+              <select
+                value={revenueYear}
+                onChange={handleRevenueYearChange}
+                className="text-xs sm:text-sm font-semibold border border-border rounded-xl px-3 py-1.5 text-text-primary bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all cursor-pointer"
+              >
+                <option value={currentYear}>{currentYear}</option>
+                <option value={currentYear - 1}>{currentYear - 1}</option>
+                <option value={currentYear - 2}>{currentYear - 2}</option>
+              </select>
             </div>
-          ) : (
-            <p className="text-sm text-text-muted text-center py-8">No rental data yet</p>
-          )}
+          </div>
+          <div className={`transition-opacity duration-200 ${isChartUpdating ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+            {revenueChartData.length > 0 ? (
+              <LineChartComponent
+                data={revenueChartData}
+                lines={[{ dataKey: "revenue", color: "#10B981", name: "Revenue" }]}
+                height={265}
+                useArea
+                currencyPrefix="AED"
+              />
+            ) : (
+              <div className="flex items-center justify-center h-[265px] text-text-muted text-sm">No revenue data yet</div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -535,7 +899,7 @@ export default function Dashboard() {
         onSuccess={() => {
           setIsContractModalOpen(false);
           invalidateClientCache();
-          fetchDashboardData(rentalsYear, false);
+          fetchDashboardData(rentalsYear, revenueYear, false);
         }}
       />
 
@@ -545,7 +909,7 @@ export default function Dashboard() {
         onSuccess={() => {
           setIsUnitModalOpen(false);
           invalidateClientCache();
-          fetchDashboardData(rentalsYear, false);
+          fetchDashboardData(rentalsYear, revenueYear, false);
         }}
       />
     </div>

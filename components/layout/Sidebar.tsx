@@ -25,6 +25,9 @@ import {
   CreditCard,
   ShieldAlert,
   ChevronDown,
+  Ban,
+  Building2,
+  Landmark,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useSidebar } from "@/components/layout/SidebarContext";
@@ -56,6 +59,7 @@ const sections: { label: string; items: NavItem[] }[] = [
       { name: "Units", href: "/units", icon: ExecutiveCarIcon },
       { name: "Calendar", href: "/calendar", icon: CalendarDays },
       { name: "Clients", href: "/clients", icon: Users },
+      { name: "Blacklist", href: "/blacklist", icon: Ban },
       { name: "Drivers", href: "/drivers", icon: UserCog },
     ],
   },
@@ -70,6 +74,8 @@ const sections: { label: string; items: NavItem[] }[] = [
           { name: "Overview", href: "/finance", icon: Wallet, exact: true },
           { name: "Invoices", href: "/finance/invoices", icon: Receipt },
           { name: "Payments", href: "/finance/payments", icon: CreditCard },
+          { name: "Expenses & Suppliers", href: "/finance/expenses", icon: Building2 },
+          { name: "Cashbox & Bank", href: "/finance/accounts", icon: Landmark },
         ],
       },
       { name: "Tolls & Fines", href: "/tolls-fines", icon: ShieldAlert },

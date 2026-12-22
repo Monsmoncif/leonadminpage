@@ -13,7 +13,16 @@ import {
   Check,
   ExternalLink,
   Trash2,
+  FileSpreadsheet,
+  CalendarClock,
+  PauseCircle,
+  Ban,
+  CheckCircle2,
+  AlertCircle,
+  Percent,
 } from "lucide-react";
+import StatCard from "@/components/ui/StatCard";
+import { useToast } from "@/components/providers/ToastProvider";
 
 const STATUS_BADGES: Record<string, string> = {
   Draft: "bg-zinc-100 text-zinc-600",
@@ -32,8 +41,10 @@ function fmtAed(v?: number) {
 }
 
 export default function InvoicesPage() {
+  const toast = useToast();
   const [invoices, setInvoices] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
+  const [agingSummary, setAgingSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -69,6 +80,7 @@ export default function InvoicesPage() {
         const data = await res.json();
         setInvoices(data.invoices || []);
         setSummary(data.summary || null);
+        setAgingSummary(data.agingSummary || null);
       }
     } finally {
       setLoading(false);
@@ -146,115 +158,190 @@ export default function InvoicesPage() {
       body: JSON.stringify({ action: "send_notification" }),
     });
     if (res.ok) {
-      alert("Invoice & Payment Link sent via WhatsApp + Gmail.");
+      toast.success("Invoice & Payment Link sent via WhatsApp + Gmail.");
+      await loadInvoices();
+    } else {
+      toast.error("Could not send invoice notification.");
+    }
+  };
+
+  const handleStatusUpdate = async (id: string, nextStatus: string) => {
+    const res = await fetch(`/api/finance/invoices/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    if (res.ok) {
+      toast.success(`Invoice marked as ${nextStatus}.`);
       await loadInvoices();
     }
   };
 
+  const handleFollowUpChange = async (id: string, dateVal: string) => {
+    const res = await fetch(`/api/finance/invoices/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ followUpDate: dateVal || null }),
+    });
+    if (res.ok) {
+      toast.success("Follow-up date updated.");
+      await loadInvoices();
+    }
+  };
+
+  const buildExportUrl = (fmt: "xlsx" | "csv") => {
+    const qs = new URLSearchParams();
+    if (search.trim()) qs.set("search", search.trim());
+    if (statusFilter !== "all") qs.set("status", statusFilter);
+    if (typeFilter !== "all") qs.set("type", typeFilter);
+    if (agingFilter !== "all") qs.set("aging", agingFilter);
+    qs.set("export", fmt);
+    return `/api/finance/invoices?${qs.toString()}`;
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 animate-fade-in-up">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900">Tax Invoices (UAE VAT 5%)</h1>
-          <p className="text-sm text-zinc-500 mt-0.5">
-            Rental & post-rental Salik/Fine invoices, aging status, MIT auto-charge state, and payment links.
+          <h1 className="text-xl sm:text-2xl font-bold text-text-primary">Tax Invoices (UAE VAT 5%)</h1>
+          <p className="text-xs sm:text-sm text-text-secondary mt-1">
+            Rental &amp; post-rental Salik/Fine invoices, receivable aging, MIT auto-charge status, and payment links.
           </p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="h-9 px-4 inline-flex items-center gap-1.5 text-xs font-semibold bg-red-600 text-white rounded-lg hover:bg-red-700 shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          Add Tax Invoice
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={buildExportUrl("xlsx")}
+            className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-gray-50 text-text-secondary border border-border px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm shadow-2xs transition-all"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>Export Excel</span>
+          </a>
+          <button
+            onClick={openCreateModal}
+            className="inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm shadow-sm cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Tax Invoice</span>
+          </button>
+        </div>
       </div>
 
-      {/* KPI Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="bg-white border border-zinc-200 rounded-xl p-3.5">
-          <div className="text-[11px] font-semibold text-zinc-500 uppercase">Total Invoiced</div>
-          <div className="text-lg font-bold text-zinc-900 mt-1">{fmtAed(summary?.totalInvoiced)}</div>
-        </div>
-        <div className="bg-white border border-zinc-200 rounded-xl p-3.5">
-          <div className="text-[11px] font-semibold text-zinc-500 uppercase">Collected</div>
-          <div className="text-lg font-bold text-emerald-700 mt-1">{fmtAed(summary?.totalCollected)}</div>
-        </div>
-        <div className="bg-white border border-zinc-200 rounded-xl p-3.5">
-          <div className="text-[11px] font-semibold text-zinc-500 uppercase">Remaining Balance</div>
-          <div className="text-lg font-bold text-red-600 mt-1">{fmtAed(summary?.totalRemaining)}</div>
-        </div>
-        <div className="bg-white border border-zinc-200 rounded-xl p-3.5">
-          <div className="text-[11px] font-semibold text-zinc-500 uppercase">Total VAT (5%)</div>
-          <div className="text-lg font-bold text-zinc-900 mt-1">{fmtAed(summary?.totalVat)}</div>
-        </div>
-        <div className="bg-white border border-zinc-200 rounded-xl p-3.5">
-          <div className="text-[11px] font-semibold text-zinc-500 uppercase">Overdue / Declined</div>
-          <div className="text-lg font-bold text-blue-700 mt-1">
-            {summary?.overdueCount || 0} <span className="text-xs font-normal text-zinc-400">({summary?.declinedAutoChargeCount || 0} declined)</span>
+      {/* 4 Primary StatCards (Matches Leon Dashboard / Finance / Tolls) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-in-up stagger-1">
+        <StatCard
+          icon={Receipt}
+          label="Total Invoiced"
+          value={fmtAed(summary?.totalInvoiced)}
+          accentColor="#2563EB"
+        />
+        <StatCard
+          icon={CheckCircle2}
+          label="Collected"
+          value={fmtAed(summary?.totalCollected)}
+          accentColor="#22C55E"
+        />
+        <StatCard
+          icon={AlertCircle}
+          label="Remaining Balance"
+          value={fmtAed(summary?.totalRemaining)}
+          subtitle={`${summary?.overdueCount || 0} overdue • ${summary?.declinedAutoChargeCount || 0} declined`}
+          accentColor="#E53935"
+        />
+        <StatCard
+          icon={Percent}
+          label="UAE VAT Total (5%)"
+          value={fmtAed(summary?.totalVat)}
+          accentColor="#0EA5E9"
+        />
+      </div>
+
+      {/* Toolbar: Search, Status/Type Filters + Compact Aging Filter Pills */}
+      <div className="bg-card rounded-2xl border border-border p-3.5 shadow-xs space-y-3 animate-fade-in-up stagger-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search invoice #, customer name, plate..."
+              className="w-full h-9 pl-9 pr-3 text-xs sm:text-sm bg-white border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+            />
           </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-9 px-3 text-xs font-medium border border-border rounded-xl bg-white"
+          >
+            <option value="all">All Statuses</option>
+            <option value="Unpaid">Unpaid</option>
+            <option value="PartiallyPaid">Partially Paid</option>
+            <option value="Paid">Paid</option>
+            <option value="Overpaid">Overpaid</option>
+            <option value="OnHold">On Hold</option>
+            <option value="Draft">Draft</option>
+            <option value="WrittenOff">Written Off</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className="h-9 px-3 text-xs font-medium border border-border rounded-xl bg-white"
+          >
+            <option value="all">All Types</option>
+            <option value="Rental">Rental Agreement</option>
+            <option value="PostRental">Post-Rental (Tolls &amp; Fines)</option>
+            <option value="CreditNote">Credit Note</option>
+          </select>
         </div>
-      </div>
 
-      {/* Filters */}
-      <div className="bg-white rounded-xl border border-zinc-200 p-3 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search invoice #, customer name, plate..."
-            className="w-full h-9 pl-9 pr-3 text-sm bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:bg-white"
-          />
+        {/* Clean Aging Filter Strip */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border/60">
+          <span className="text-[11px] font-bold uppercase text-text-muted mr-1">Aging:</span>
+          {[
+            { id: "all", label: "All", count: null, amount: null },
+            { id: "current", label: "Current", count: agingSummary?.current?.count, amount: agingSummary?.current?.amount },
+            { id: "0-30", label: "0–30d", count: agingSummary?.d0_30?.count, amount: agingSummary?.d0_30?.amount },
+            { id: "31-60", label: "31–60d", count: agingSummary?.d31_60?.count, amount: agingSummary?.d31_60?.amount },
+            { id: "61-90", label: "61–90d", count: agingSummary?.d61_90?.count, amount: agingSummary?.d61_90?.amount },
+            { id: "90+", label: "90+d", count: agingSummary?.d90_plus?.count, amount: agingSummary?.d90_plus?.amount },
+          ].map((b) => {
+            const active = agingFilter === b.id;
+            return (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => setAgingFilter(b.id)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                  active
+                    ? "bg-brand text-white border-brand shadow-2xs"
+                    : "bg-surface/70 text-text-secondary border-border/80 hover:bg-white hover:text-text-primary"
+                }`}
+              >
+                <span>{b.label}</span>
+                {b.count !== null && b.count !== undefined && (
+                  <span className={`px-1.5 rounded text-[10px] font-bold ${active ? "bg-white/20 text-white" : "bg-white text-text-primary"}`}>
+                    {b.count}{Number(b.amount || 0) > 0 ? ` · ${fmtAed(b.amount)}` : ""}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 px-3 text-xs font-medium border border-zinc-200 rounded-lg bg-white"
-        >
-          <option value="all">All Statuses</option>
-          <option value="Unpaid">Unpaid</option>
-          <option value="PartiallyPaid">Partially Paid</option>
-          <option value="Paid">Paid</option>
-          <option value="Overpaid">Overpaid</option>
-          <option value="OnHold">On Hold</option>
-          <option value="Draft">Draft</option>
-          <option value="WrittenOff">Written Off</option>
-          <option value="Cancelled">Cancelled</option>
-        </select>
-        <select
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          className="h-9 px-3 text-xs font-medium border border-zinc-200 rounded-lg bg-white"
-        >
-          <option value="all">All Types</option>
-          <option value="Rental">Rental Agreement</option>
-          <option value="PostRental">Post-Rental (Tolls & Fines)</option>
-          <option value="CreditNote">Credit Note</option>
-        </select>
-        <select
-          value={agingFilter}
-          onChange={(e) => setAgingFilter(e.target.value)}
-          className="h-9 px-3 text-xs font-medium border border-zinc-200 rounded-lg bg-white"
-        >
-          <option value="all">All Aging</option>
-          <option value="0-30">0-30d Overdue</option>
-          <option value="31-60">31-60d Overdue</option>
-          <option value="61-90">61-90d Overdue</option>
-          <option value="90+">90+d Overdue</option>
-        </select>
       </div>
 
       {/* Invoices Table */}
-      <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
+      <div className="bg-card rounded-2xl border border-border shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-zinc-50 border-b border-zinc-200 text-[11px] font-bold text-zinc-500 uppercase">
+              <tr className="bg-gray-50/75 border-b border-border text-[11px] font-semibold text-text-muted uppercase tracking-wider">
                 <th className="py-3 px-4">Invoice #</th>
                 <th className="py-3 px-4">Customer & Vehicle</th>
                 <th className="py-3 px-4">Subtotal & VAT</th>
                 <th className="py-3 px-4 text-right">Total</th>
                 <th className="py-3 px-4 text-right">Remaining Due</th>
+                <th className="py-3 px-4">Aging &amp; Follow-Up</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
@@ -284,6 +371,35 @@ export default function InvoicesPage() {
                     <span className={Number(inv.remainingAmount) > 0 ? "text-red-600" : "text-emerald-700"}>
                       {fmtAed(inv.remainingAmount)}
                     </span>
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    {inv.daysOverdue > 0 ? (
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                          inv.daysOverdue > 60
+                            ? "bg-red-50 text-red-700 border-red-200"
+                            : "bg-blue-50 text-blue-700 border-blue-200"
+                        }`}
+                      >
+                        {inv.daysOverdue}d overdue ({inv.agingBucket})
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-emerald-700 font-semibold">
+                        {inv.agingBucket === "settled" ? "Settled" : "Current"}
+                      </span>
+                    )}
+                    {Number(inv.remainingAmount) > 0 && (
+                      <div className="mt-1 flex items-center gap-1">
+                        <CalendarClock className="w-3 h-3 text-zinc-400 shrink-0" />
+                        <input
+                          type="date"
+                          aria-label="Follow-up date"
+                          defaultValue={inv.followUpDate ? new Date(inv.followUpDate).toISOString().slice(0, 10) : ""}
+                          onBlur={(e) => handleFollowUpChange(inv._id, e.target.value)}
+                          className="text-[10px] border border-zinc-200 rounded px-1 py-0.5 bg-zinc-50 text-zinc-700"
+                        />
+                      </div>
+                    )}
                   </td>
                   <td className="py-3 px-4">
                     <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${STATUS_BADGES[inv.status] || "bg-zinc-100 text-zinc-700"}`}>
@@ -319,6 +435,24 @@ export default function InvoicesPage() {
                       >
                         <Send className="w-3.5 h-3.5 text-blue-600" />
                       </button>
+                      {inv.status !== "Paid" && inv.status !== "OnHold" && inv.status !== "WrittenOff" && (
+                        <button
+                          onClick={() => handleStatusUpdate(inv._id, "OnHold")}
+                          title="Put On Hold"
+                          className="p-1.5 rounded-lg border border-zinc-200 text-blue-600 hover:bg-blue-50 cursor-pointer"
+                        >
+                          <PauseCircle className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {Number(inv.remainingAmount) > 0 && inv.status !== "WrittenOff" && inv.status !== "Cancelled" && (
+                        <button
+                          onClick={() => handleStatusUpdate(inv._id, "WrittenOff")}
+                          title="Write Off Bad Debt"
+                          className="p-1.5 rounded-lg border border-zinc-200 text-red-600 hover:bg-red-50 cursor-pointer"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       {inv.paymentLinkUrl && Number(inv.remainingAmount) > 0 && (
                         <>
                           <button
@@ -345,12 +479,26 @@ export default function InvoicesPage() {
               ))}
               {!loading && invoices.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-xs text-zinc-400">
+                  <td colSpan={8} className="py-12 text-center text-xs text-zinc-400">
                     No invoices match this filter. Invoices are generated automatically on contract creation or when billing tolls & fines.
                   </td>
                 </tr>
               )}
             </tbody>
+            {invoices.length > 0 && (
+              <tfoot>
+                <tr className="bg-zinc-50 border-t-2 border-zinc-200 text-xs font-extrabold text-zinc-900">
+                  <td colSpan={3} className="py-3 px-4">
+                    Totals ({summary?.totalCount || invoices.length} invoice(s))
+                  </td>
+                  <td className="py-3 px-4 text-right">{fmtAed(summary?.totalInvoiced)}</td>
+                  <td className="py-3 px-4 text-right text-red-600">{fmtAed(summary?.totalRemaining)}</td>
+                  <td colSpan={3} className="py-3 px-4 text-right text-emerald-700">
+                    Collected: {fmtAed(summary?.totalCollected)} • VAT: {fmtAed(summary?.totalVat)}
+                  </td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </div>
