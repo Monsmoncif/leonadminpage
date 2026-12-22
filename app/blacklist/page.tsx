@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -14,6 +14,8 @@ import {
   RotateCcw,
   DollarSign,
   ExternalLink,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 import StatCard from "@/components/ui/StatCard";
 import TablePagination from "@/components/ui/TablePagination";
@@ -51,6 +53,9 @@ function BlacklistPageContent() {
   const [clients, setClients] = useState<any[]>([]);
   const [clientsLoading, setClientsLoading] = useState(false);
   const [clientSearch, setClientSearch] = useState("");
+  const [clientDropdownOpen, setClientDropdownOpen] = useState(false);
+  const clientPickerRef = useRef<HTMLDivElement | null>(null);
+  const clientInputRef = useRef<HTMLInputElement | null>(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     clientId: "",
@@ -65,13 +70,25 @@ function BlacklistPageContent() {
 
   const filteredClients = useMemo(() => {
     const q = clientSearch.trim().toLowerCase();
-    if (!q) return clients;
+    if (!q || (selectedClient && q === String(selectedClient.name || "").trim().toLowerCase())) {
+      return clients;
+    }
     return clients.filter((c: any) =>
       [c.name, c.phone, c.idNumber, c.passportNumber, c.licenseNumber]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q))
     );
-  }, [clients, clientSearch]);
+  }, [clients, clientSearch, selectedClient]);
+
+  useEffect(() => {
+    const onDocMouseDown = (e: MouseEvent) => {
+      if (clientPickerRef.current && !clientPickerRef.current.contains(e.target as Node)) {
+        setClientDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocMouseDown);
+    return () => document.removeEventListener("mousedown", onDocMouseDown);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,6 +114,7 @@ function BlacklistPageContent() {
   const openAddModal = useCallback(async (preselectClientId?: string) => {
     setShowAdd(true);
     setClientSearch("");
+    setClientDropdownOpen(false);
     let list = clients;
     if (list.length === 0) {
       setClientsLoading(true);
@@ -118,6 +136,7 @@ function BlacklistPageContent() {
           ...prev,
           clientId: String(found._id),
         }));
+        setClientSearch(found.name || "");
       }
     }
   }, [clients]);
@@ -474,43 +493,108 @@ function BlacklistPageContent() {
               </button>
             </div>
 
-            <div>
+            <div ref={clientPickerRef} className="relative">
               <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                 Select Client *
               </label>
-              <div className="relative mb-2">
+              <div className="relative">
                 <Search
                   size={14}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
                 />
                 <input
+                  ref={clientInputRef}
                   type="text"
                   value={clientSearch}
-                  onChange={(e) => setClientSearch(e.target.value)}
-                  placeholder="Search client by name, phone, or ID..."
-                  className="w-full h-9 pl-8 pr-3 text-xs border border-border rounded-xl bg-white focus:outline-none focus:border-blue-500"
+                  onFocus={() => setClientDropdownOpen(true)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setClientSearch(val);
+                    setClientDropdownOpen(true);
+                    if (form.clientId && selectedClient && val !== selectedClient.name) {
+                      setForm((prev) => ({ ...prev, clientId: "" }));
+                    }
+                  }}
+                  placeholder={clientsLoading ? "Loading clients..." : "Type client name, phone, or ID to select..."}
+                  className="w-full h-10 pl-9 pr-14 text-xs sm:text-sm border border-border rounded-xl bg-white focus:outline-none focus:border-blue-500"
                 />
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                  {(clientSearch || form.clientId) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClientSearch("");
+                        setForm((prev) => ({ ...prev, clientId: "" }));
+                        setClientDropdownOpen(true);
+                        clientInputRef.current?.focus();
+                      }}
+                      className="p-1 text-text-muted hover:text-text-primary rounded-md cursor-pointer"
+                      title="Clear selection"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setClientDropdownOpen((v) => !v)}
+                    className="p-1 text-text-muted hover:text-text-primary rounded-md cursor-pointer"
+                    title="Show clients list"
+                  >
+                    <ChevronDown size={15} className={`transition-transform ${clientDropdownOpen ? "rotate-180" : ""}`} />
+                  </button>
+                </div>
               </div>
-              <select
-                required
-                value={form.clientId}
-                onChange={(e) => setForm({ ...form, clientId: e.target.value })}
-                disabled={clientsLoading}
-                className="w-full h-10 px-3 text-xs sm:text-sm border border-border rounded-xl bg-white focus:outline-none focus:border-blue-500"
-              >
-                <option value="">
-                  {clientsLoading
-                    ? "Loading clients..."
-                    : filteredClients.length === 0
-                    ? "No matching clients"
-                    : "-- Select Client --"}
-                </option>
-                {filteredClients.map((c: any) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name} {c.phone && c.phone !== "N/A" ? `(${c.phone})` : ""}
-                  </option>
-                ))}
-              </select>
+
+              {clientDropdownOpen && (
+                <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 bg-white border border-border rounded-xl shadow-xl max-h-52 overflow-y-auto divide-y divide-border/40">
+                  {clientsLoading ? (
+                    <div className="px-3 py-3 text-xs text-text-muted text-center">Loading clients...</div>
+                  ) : filteredClients.length === 0 ? (
+                    <div className="px-3 py-3 text-xs text-text-muted text-center">
+                      No clients matching &ldquo;{clientSearch}&rdquo;
+                    </div>
+                  ) : (
+                    filteredClients.slice(0, 80).map((c: any) => {
+                      const isSelected = String(c._id) === String(form.clientId);
+                      const sub = [
+                        c.phone && c.phone !== "N/A" ? c.phone : "",
+                        c.idNumber && c.idNumber !== "N/A" ? `ID: ${c.idNumber}` : "",
+                        c.passportNumber ? `Passport: ${c.passportNumber}` : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" • ");
+                      return (
+                        <button
+                          key={c._id}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setForm((prev) => ({ ...prev, clientId: String(c._id) }));
+                            setClientSearch(c.name || "");
+                            setClientDropdownOpen(false);
+                          }}
+                          className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            isSelected ? "bg-red-50/70" : "hover:bg-blue-50/60"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-semibold text-text-primary truncate flex items-center gap-1.5">
+                              <span>{c.name}</span>
+                              {c.status === "Blacklisted" && (
+                                <span className="px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-[10px] font-bold">
+                                  Blacklisted
+                                </span>
+                              )}
+                            </div>
+                            {sub && <div className="text-[11px] text-text-muted truncate">{sub}</div>}
+                          </div>
+                          {isSelected && <Check size={14} className="text-red-600 shrink-0" />}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
 
               {selectedClient && (
                 <div className="mt-2 px-3 py-2 rounded-xl bg-red-50/70 border border-red-200 text-xs text-text-secondary flex flex-wrap items-center gap-x-3 gap-y-1">
