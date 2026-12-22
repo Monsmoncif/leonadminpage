@@ -1082,9 +1082,9 @@ export default function CreateContractModal({
                                 )}
                               </div>
                               
-                              <div className="flex-1 flex items-center justify-center min-h-[130px] my-3 relative bg-gray-50/70 rounded-xl border border-gray-100 group-hover:bg-gray-100/60 transition-colors">
+                              <div className="w-full h-36 sm:h-40 my-3 relative bg-gray-100 rounded-xl border border-gray-100 overflow-hidden flex items-center justify-center">
                                 {unit.images && unit.images.length > 0 ? (
-                                  <img src={unit.images[0]} alt={unit.model} className="max-w-full max-h-28 object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-300" />
+                                  <img src={unit.images[0]} alt={unit.model} className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300" />
                                 ) : (
                                   <ExecutiveCarIcon size={44} className="text-gray-300" />
                                 )}
