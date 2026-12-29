@@ -261,6 +261,7 @@ const contractSchema = new Schema<IContract>(
 );
 
 contractSchema.index({ clientId: 1, createdAt: -1 });
+contractSchema.index({ startDate: -1, contractNumber: -1, createdAt: -1 });
 contractSchema.index({ createdAt: -1 });
 contractSchema.index({ unitId: 1, status: 1, startDate: 1 });
 contractSchema.index({ status: 1, deliveryStatus: 1, startDate: 1 });

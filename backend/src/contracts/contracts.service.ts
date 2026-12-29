@@ -63,7 +63,7 @@ export class ContractsService {
 
     const contracts = await this.contractModel
       .find(filter)
-      .sort({ createdAt: -1 })
+      .sort({ startDate: -1, contractNumber: -1, createdAt: -1 })
       .populate({ path: 'clientId', select: 'name phone', strictPopulate: false })
       .populate({
         path: 'unitId',

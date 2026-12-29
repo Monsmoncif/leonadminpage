@@ -76,9 +76,21 @@ export async function GET(req: Request) {
     if (search) {
       const escaped = search.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
       const searchRegex = new RegExp(escaped, "i");
+      const normText = (v: unknown) =>
+        String(v || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim();
+      const normCompact = (v: unknown) =>
+        String(v || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "");
 
-      // Find matching clients, units, and drivers in parallel
-      const [matchingClients, matchingUnits, matchingUsers] = await Promise.all([
+      const searchTokens = normText(search).split(" ").filter(Boolean);
+      const compactSearch = normCompact(search);
+
+      // Find matching clients, units (multi-word & space-insensitive plate), and drivers in parallel
+      const [matchingClients, allUnits, matchingUsers] = await Promise.all([
         Client.find({
           $or: [
             { name: searchRegex },
@@ -89,29 +101,41 @@ export async function GET(req: Request) {
             { licenseNumber: searchRegex },
           ]
         }).select("_id").lean(),
-        Unit.find({
-          $or: [
-            { plate: searchRegex },
-            { make: searchRegex },
-            { model: searchRegex }
-          ]
-        }).select("_id").lean(),
+        Unit.find({}).select("_id make model plate year color").lean(),
         User.find({
           name: searchRegex
         }).select("_id").lean()
       ]);
 
+      const matchingUnits = (allUnits as any[]).filter((u) => {
+        const combinedText = normText(`${u.make || ""} ${u.model || ""} ${u.plate || ""} ${u.year || ""} ${u.color || ""}`);
+        const compactPlate = normCompact(u.plate);
+        const compactFull = normCompact(`${u.make || ""}${u.model || ""}${u.plate || ""}${u.year || ""}`);
+
+        if (compactSearch.length >= 2 && (compactPlate.includes(compactSearch) || compactFull.includes(compactSearch))) {
+          return true;
+        }
+        if (searchTokens.length > 0) {
+          return searchTokens.every((tok) => {
+            const cTok = normCompact(tok);
+            return combinedText.includes(tok) || (cTok.length > 0 && compactFull.includes(cTok));
+          });
+        }
+        return false;
+      });
+
       const clientIds = matchingClients.map((c: any) => c._id);
       const unitIds = matchingUnits.map((u: any) => u._id);
       const userIds = matchingUsers.map((u: any) => u._id);
 
+      const cleanedNumStr = search.replace(/^#/, "").trim();
+      const numSearch = /^\d+$/.test(cleanedNumStr) ? Number(cleanedNumStr) : NaN;
+
       const orConditions: any[] = [
         { personalizedPersonName: searchRegex },
         { additionalDriverName: searchRegex },
-        { notes: searchRegex },
       ];
 
-      const numSearch = Number(search);
       if (!isNaN(numSearch)) {
         orConditions.push({ contractNumber: numSearch });
       }
@@ -132,8 +156,16 @@ export async function GET(req: Request) {
         );
       }
 
+      // Only search free-text notes when the query didn't already match a specific car, client, driver, or contract #
+      // (prevents unrelated cars from appearing in car/plate search results when mentioned in old notes)
+      if (unitIds.length === 0 && clientIds.length === 0 && userIds.length === 0 && isNaN(numSearch)) {
+        orConditions.push({ notes: searchRegex });
+      }
+
       if (filter.$or) {
+        const preservedStatus = filter.status;
         filter = {
+          ...(preservedStatus ? { status: preservedStatus } : {}),
           $and: [
             { $or: filter.$or },
             { $or: orConditions }
@@ -151,7 +183,8 @@ export async function GET(req: Request) {
     const startOfMonth = getBusinessStartOfMonthUTC();
     const statsFilter = driverId ? baseFilter : {};
 
-    let contractsQuery = Contract.find(filter).sort({ createdAt: -1 });
+    // Sort strictly from newest rental date to oldest (then newest contract # and creation time)
+    let contractsQuery = Contract.find(filter).sort({ startDate: -1, contractNumber: -1, createdAt: -1 });
     if (isLite) {
       contractsQuery = contractsQuery.select(
         "contractNumber isDispatched clientId unitId driverId deliveryDriverId returnDriverId createdByUserId createdByRole deliveredBy deliveredByUserId deliveredByRole personalizedPersonName additionalDriverName additionalDriverPhone contractType rentalType customerType startDate endDate checkoutTime checkinTime deliveredAt handoverCompletedAt returnedAt depositAmount advancePayment totalAmount status createdAt updatedAt deliveryStatus paymentMethod paymentStatus pickupLocation dropoffLocation totalDays handoverEmailSent handoverEmailSentAt handoverEmailSentTo"
