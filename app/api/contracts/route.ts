@@ -187,7 +187,7 @@ export async function GET(req: Request) {
     let contractsQuery = Contract.find(filter).sort({ startDate: -1, contractNumber: -1, createdAt: -1 });
     if (isLite) {
       contractsQuery = contractsQuery.select(
-        "contractNumber isDispatched clientId unitId driverId deliveryDriverId returnDriverId createdByUserId createdByRole deliveredBy deliveredByUserId deliveredByRole personalizedPersonName additionalDriverName additionalDriverPhone contractType rentalType customerType startDate endDate checkoutTime checkinTime deliveredAt handoverCompletedAt returnedAt depositAmount advancePayment totalAmount status createdAt updatedAt deliveryStatus paymentMethod paymentStatus pickupLocation dropoffLocation totalDays handoverEmailSent handoverEmailSentAt handoverEmailSentTo"
+        "contractNumber isDispatched clientId unitId driverId deliveryDriverId returnDriverId createdByUserId createdByRole deliveredBy deliveredByUserId deliveredByRole personalizedPersonName additionalDriverName additionalDriverPhone contractType rentalType customerType startDate endDate checkoutTime checkinTime deliveredAt handoverCompletedAt returnedAt depositAmount advancePayment totalAmount status createdAt updatedAt deliveryStatus paymentMethod paymentStatus pickupLocation dropoffLocation totalDays handoverEmailSent handoverEmailSentAt handoverEmailSentTo handoverEmailSentByRole handoverEmailSentBy"
       );
     } else if (!isFull) {
       contractsQuery = contractsQuery.select(
@@ -366,9 +366,11 @@ export async function GET(req: Request) {
         paymentStatus: c.paymentStatus || "Pending",
         customerSignature: c.customerSignature || "",
         adminSignature: c.adminSignature || "",
-        handoverEmailSent: Boolean(c.handoverEmailSent),
+        handoverEmailSent: Boolean(c.handoverEmailSent || c.handoverEmailSentAt),
         handoverEmailSentAt: c.handoverEmailSentAt || null,
         handoverEmailSentTo: isDriverViewer ? "" : (c.handoverEmailSentTo || ""),
+        handoverEmailSentByRole: c.handoverEmailSentByRole || "",
+        handoverEmailSentBy: isDriverViewer ? "" : (c.handoverEmailSentBy || ""),
       };
     });
 

@@ -257,9 +257,20 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       });
 
       for (const contract of activeContracts) {
-        if (body.dailyRate !== undefined) contract.dailyRate = Number(body.dailyRate);
-        if (body.pricePerExtraKm !== undefined) contract.pricePerExtraKm = Number(body.pricePerExtraKm);
-        if (body.dailyKmLimit !== undefined) contract.dailyKmLimit = Number(body.dailyKmLimit);
+        const nextDailyRate = body.dailyRate !== undefined ? Number(body.dailyRate) : contract.dailyRate;
+        const nextExtraKm = body.pricePerExtraKm !== undefined ? Number(body.pricePerExtraKm) : contract.pricePerExtraKm;
+        const nextDailyKm = body.dailyKmLimit !== undefined ? Number(body.dailyKmLimit) : contract.dailyKmLimit;
+
+        const rateActuallyChanged =
+          nextDailyRate !== Number(contract.dailyRate || 0) ||
+          nextExtraKm !== Number(contract.pricePerExtraKm || 0) ||
+          nextDailyKm !== Number(contract.dailyKmLimit || 0);
+
+        if (!rateActuallyChanged) continue;
+
+        contract.dailyRate = nextDailyRate;
+        contract.pricePerExtraKm = nextExtraKm;
+        contract.dailyKmLimit = nextDailyKm;
         
         // Recalculate totalAmount
         contract.totalAmount = (contract.totalDays * contract.dailyRate) + 
@@ -273,6 +284,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         contract.handoverEmailSent = false;
         contract.handoverEmailSentAt = null;
         contract.handoverEmailSentTo = "";
+        contract.handoverEmailSentByRole = "";
+        contract.handoverEmailSentBy = "";
           
         await contract.save();
       }

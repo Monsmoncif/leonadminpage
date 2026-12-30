@@ -94,6 +94,8 @@ export interface IContract extends Document {
   handoverEmailSent?: boolean;
   handoverEmailSentAt?: Date | string | null;
   handoverEmailSentTo?: string;
+  handoverEmailSentByRole?: string;
+  handoverEmailSentBy?: string;
   remoteSignToken?: string;
   remoteSignExpiresAt?: Date;
   remoteSignedAt?: Date;
@@ -250,6 +252,8 @@ const contractSchema = new Schema<IContract>(
     handoverEmailSent: { type: Boolean, default: false },
     handoverEmailSentAt: { type: Date, required: false },
     handoverEmailSentTo: { type: String, required: false },
+    handoverEmailSentByRole: { type: String, required: false },
+    handoverEmailSentBy: { type: String, required: false },
     remoteSignToken: { type: String, unique: true, sparse: true },
     remoteSignExpiresAt: { type: Date, required: false },
     remoteSignedAt: { type: Date, required: false },

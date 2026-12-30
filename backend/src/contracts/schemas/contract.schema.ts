@@ -217,6 +217,21 @@ export class Contract {
 
   @Prop({ default: 'Cash' })
   returnPaymentMethod?: string;
+
+  @Prop({ type: Boolean, default: false })
+  handoverEmailSent?: boolean;
+
+  @Prop({ type: Date, required: false })
+  handoverEmailSentAt?: Date;
+
+  @Prop({ type: String, required: false })
+  handoverEmailSentTo?: string;
+
+  @Prop({ type: String, required: false })
+  handoverEmailSentByRole?: string;
+
+  @Prop({ type: String, required: false })
+  handoverEmailSentBy?: string;
 }
 
 export const ContractSchema = SchemaFactory.createForClass(Contract);

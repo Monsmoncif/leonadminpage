@@ -40,6 +40,7 @@ import FuelLevelSelector from "@/components/ui/FuelLevelSelector";
 import PaymentMethodSelector from "@/components/ui/PaymentMethodSelector";
 import RentalDaysControl from "@/components/ui/RentalDaysControl";
 import TimeSelect from "@/components/ui/TimeSelect";
+import DeliveryLocationAutocomplete from "@/components/ui/DeliveryLocationAutocomplete";
 import VehicleInspectionPhotoCapture, { VEHICLE_ANGLES } from "@/components/ui/VehicleInspectionPhotoCapture";
 import { areDatesOverlapping } from "@/lib/date-overlap";
 import {
@@ -1723,14 +1724,13 @@ export default function CreateContractModal({
 
                       <div className="pt-2">
                         <label className="text-xs font-semibold text-text-secondary block mb-1 flex items-center gap-1">
-                          <MapPin size={13} className="text-emerald-600" /> Handover Location (مكان التسليم)
+                          <MapPin size={13} className="text-emerald-600" /> Handover / Delivery Location (مكان التسليم)
                         </label>
-                        <input 
-                          type="text" 
-                          value={formData.pickupLocation} 
-                          onChange={e => setFormData({...formData, pickupLocation: e.target.value})} 
-                          placeholder="e.g. Main Office, Oran Airport, Hotel..."
-                          className="w-full p-2.5 rounded-xl border border-border bg-white text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none" 
+                        <DeliveryLocationAutocomplete
+                          value={formData.pickupLocation}
+                          onChange={(val) => setFormData({ ...formData, pickupLocation: val })}
+                          placeholder="Type Dubai/UAE hotel, airport, tower, or address..."
+                          enableAi={true}
                         />
                       </div>
 

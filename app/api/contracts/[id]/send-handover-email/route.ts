@@ -104,12 +104,16 @@ export async function POST(
       );
     }
 
-    if (contract.handoverEmailSent === true) {
+    if (contract.handoverEmailSent === true || Boolean(contract.handoverEmailSentAt)) {
       return NextResponse.json(
         {
           error:
             "Handover PDF email has already been sent for this contract. Edit the contract to re-enable sending.",
           alreadySent: true,
+          handoverEmailSent: true,
+          handoverEmailSentAt: contract.handoverEmailSentAt || null,
+          handoverEmailSentByRole: contract.handoverEmailSentByRole || "",
+          handoverEmailSentBy: contract.handoverEmailSentBy || "",
         },
         { status: 409 }
       );
@@ -165,12 +169,31 @@ export async function POST(
       );
     }
 
+    const sentAt = new Date();
+    const sentTo = notifyResult.emailSentTo || clientEmail;
+    const senderName = session.user.name || session.user.email || (isDriverUser ? "Driver" : "Admin");
+    const senderRole = isDriverUser ? "driver" : (userRole || "admin");
+
+    // Guarantee MongoDB persistence (even if a stale Mongoose schema cache existed) so both Admin & Driver immediately see it as sent/inactive
+    await Contract.collection.updateOne(
+      { _id: contract._id },
+      {
+        $set: {
+          handoverEmailSent: true,
+          handoverEmailSentAt: sentAt,
+          handoverEmailSentTo: sentTo,
+          handoverEmailSentByRole: senderRole,
+          handoverEmailSentBy: senderName,
+        },
+      }
+    );
+
     const updatedContract = (await Contract.findById(contractIdStr)
-      .select("handoverEmailSent handoverEmailSentAt handoverEmailSentTo contractNumber")
+      .select("handoverEmailSent handoverEmailSentAt handoverEmailSentTo handoverEmailSentByRole handoverEmailSentBy contractNumber")
       .lean()) as any;
 
-    const sentAt = updatedContract?.handoverEmailSentAt || new Date();
-    const sentTo = updatedContract?.handoverEmailSentTo || notifyResult.emailSentTo || clientEmail;
+    const finalSentAt = updatedContract?.handoverEmailSentAt || sentAt;
+    const finalSentTo = updatedContract?.handoverEmailSentTo || sentTo;
     const contractNum =
       updatedContract?.contractNumber ||
       contract.contractNumber ||
@@ -179,10 +202,10 @@ export async function POST(
     try {
       await Log.create({
         logId: `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
-        user: session.user.name || session.user.email || "Admin",
-        role: (session.user as any)?.role || "admin",
+        user: senderName,
+        role: senderRole,
         action: "SEND_HANDOVER_EMAIL",
-        description: `Sent handover PDF email for Contract #${contractNum} to ${sentTo}.`,
+        description: `Sent handover PDF email for Contract #${contractNum} to ${finalSentTo}.`,
         ip: request.headers.get("x-forwarded-for") || "127.0.0.1",
         type: "other",
       });
@@ -194,12 +217,14 @@ export async function POST(
       success: true,
       message: isDriverUser
         ? "Handover contract PDF sent via Gmail to client"
-        : `Handover contract PDF sent via Gmail to ${sentTo}`,
+        : `Handover contract PDF sent via Gmail to ${finalSentTo}`,
       contractId: contractIdStr,
       contractNumber: contractNum,
-      handoverEmailSent: Boolean(updatedContract?.handoverEmailSent ?? true),
-      handoverEmailSentAt: sentAt,
-      handoverEmailSentTo: isDriverUser ? "" : sentTo,
+      handoverEmailSent: true,
+      handoverEmailSentAt: finalSentAt,
+      handoverEmailSentTo: isDriverUser ? "" : finalSentTo,
+      handoverEmailSentByRole: senderRole,
+      handoverEmailSentBy: isDriverUser ? "" : senderName,
     });
   } catch (error: any) {
     console.error("Send Handover Email Error:", error);

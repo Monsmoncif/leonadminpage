@@ -140,6 +140,11 @@ export class ContractsService {
       deliveryStatus: c.deliveryStatus || 'Pending',
       paymentMethod: c.paymentMethod || 'Cash',
       paymentStatus: c.paymentStatus || 'Pending',
+      handoverEmailSent: Boolean(c.handoverEmailSent || c.handoverEmailSentAt),
+      handoverEmailSentAt: c.handoverEmailSentAt || null,
+      handoverEmailSentTo: c.handoverEmailSentTo || '',
+      handoverEmailSentByRole: c.handoverEmailSentByRole || '',
+      handoverEmailSentBy: c.handoverEmailSentBy || '',
     }));
 
     return { contracts: formattedContracts, stats };

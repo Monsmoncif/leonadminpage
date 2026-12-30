@@ -31,7 +31,12 @@ import {
 import StatCard from "@/components/ui/StatCard";
 import TablePagination from "@/components/ui/TablePagination";
 import ContractDetailsModal from "@/components/modals/ContractDetailsModal";
-import { HandoverGmailButton, HandoverGmailSentUpdate } from "@/components/ui/HandoverGmailButton";
+import {
+  HandoverGmailButton,
+  HandoverGmailSentUpdate,
+  HANDOVER_EMAIL_BROADCAST_CHANNEL,
+  HANDOVER_EMAIL_STORAGE_KEY,
+} from "@/components/ui/HandoverGmailButton";
 import { getClientCache, setClientCache, invalidateClientCache } from "@/lib/client-cache";
 
 import { useToast } from "@/components/providers/ToastProvider";
@@ -214,26 +219,27 @@ export default function ContractsPage() {
     }
   };
 
-  const handleBookingEmailSent = (update: HandoverGmailSentUpdate) => {
+  const handleBookingEmailSent = useCallback((update: HandoverGmailSentUpdate) => {
     setData((prev) => {
       if (!prev) return prev;
       return {
         ...prev,
         contracts: prev.contracts.map((c) =>
-          c._id === update.contractId
+          String(c._id) === String(update.contractId)
             ? {
                 ...c,
                 handoverEmailSent: update.handoverEmailSent,
                 ...(update.handoverEmailSentAt ? { handoverEmailSentAt: update.handoverEmailSentAt } : {}),
                 ...(update.handoverEmailSentTo !== undefined ? { handoverEmailSentTo: update.handoverEmailSentTo } : {}),
+                ...(update.handoverEmailSentByRole ? { handoverEmailSentByRole: update.handoverEmailSentByRole } : {}),
+                ...(update.handoverEmailSentBy !== undefined ? { handoverEmailSentBy: update.handoverEmailSentBy } : {}),
               }
             : c
         ),
       };
     });
     invalidateClientCache("contracts");
-    fetchContracts(0, true);
-  };
+  }, []);
 
   const lastFetchRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -328,18 +334,56 @@ export default function ContractsPage() {
   }, [currentPage, itemsPerPage, statusFilter, debouncedSearch]);
 
   useEffect(() => {
-    const onVisibilityChange = () => {
-      // Silent background refresh only when returning to this browser tab after 60s
-      if (document.visibilityState === "visible" && Date.now() - lastFetchRef.current > 60000) {
+    const refreshIfStale = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastFetchRef.current > 2500) {
+        invalidateClientCache("contracts");
         fetchContracts(0, true);
       }
     };
+
+    const onVisibilityChange = () => refreshIfStale();
+    const onFocus = () => refreshIfStale();
+
+    const applyCrossTabUpdate = (payload: any) => {
+      if (!payload?.contractId) return;
+      handleBookingEmailSent(payload);
+    };
+
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === HANDOVER_EMAIL_STORAGE_KEY && ev.newValue) {
+        try {
+          applyCrossTabUpdate(JSON.parse(ev.newValue));
+        } catch {}
+      }
+    };
+
+    let bc: BroadcastChannel | null = null;
+    try {
+      if (typeof window !== "undefined" && "BroadcastChannel" in window) {
+        bc = new BroadcastChannel(HANDOVER_EMAIL_BROADCAST_CHANNEL);
+        bc.onmessage = (ev) => applyCrossTabUpdate(ev.data);
+      }
+    } catch {}
+
+    // Lightweight background sync every 15s while visible so actions by drivers on mobile phones reflect immediately
+    const pollInterval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchContracts(0, true);
+      }
+    }, 15000);
+
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("storage", onStorage);
     return () => {
+      window.clearInterval(pollInterval);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("storage", onStorage);
+      if (bc) bc.close();
       if (abortControllerRef.current) abortControllerRef.current.abort();
     };
-  }, [fetchContracts]);
+  }, [fetchContracts, handleBookingEmailSent]);
 
   const handleDeleteConfirm = async () => {
     if (!contractToDelete) return;

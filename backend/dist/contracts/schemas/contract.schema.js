@@ -291,6 +291,26 @@ __decorate([
     (0, mongoose_1.Prop)({ default: 'Cash' }),
     __metadata("design:type", String)
 ], Contract.prototype, "returnPaymentMethod", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: Boolean, default: false }),
+    __metadata("design:type", Boolean)
+], Contract.prototype, "handoverEmailSent", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: Date, required: false }),
+    __metadata("design:type", Date)
+], Contract.prototype, "handoverEmailSentAt", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: String, required: false }),
+    __metadata("design:type", String)
+], Contract.prototype, "handoverEmailSentTo", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: String, required: false }),
+    __metadata("design:type", String)
+], Contract.prototype, "handoverEmailSentByRole", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: String, required: false }),
+    __metadata("design:type", String)
+], Contract.prototype, "handoverEmailSentBy", void 0);
 exports.Contract = Contract = __decorate([
     (0, mongoose_1.Schema)({ timestamps: true })
 ], Contract);

@@ -84,6 +84,7 @@ export async function GET(
       }
     }
 
+    contract.handoverEmailSent = Boolean(contract.handoverEmailSent || contract.handoverEmailSentAt);
     return NextResponse.json(contract, { status: 200 });
   } catch (error: any) {
     console.error("Error fetching contract:", error);
@@ -161,6 +162,10 @@ export async function PUT(
       body.startDate !== undefined &&
       formatDateToInput(startDateVal) !== formatDateToInput(existingContract.startDate);
 
+    const statusOnlyKeys = new Set(["status", "deliveryStatus", "returnedAt", "checkinTime", "paymentStatus"]);
+    const bodyKeys = Object.keys(body || {});
+    const isStatusOnlyUpdate = bodyKeys.length > 0 && bodyKeys.every((k) => statusOnlyKeys.has(k));
+
     const updatedData: any = {
       ...body,
       ...(body.startDate !== undefined ? { startDate: startDateVal } : {}),
@@ -179,10 +184,16 @@ export async function PUT(
       finesCharge: finesFees,
       fuelCharge: fuelFees,
       advancePayment: body.advancePayment !== undefined ? (Number(body.advancePayment) || 0) : (existingContract.advancePayment || 0),
-      // Reset manual handover email lock whenever the contract is edited so updated PDF can be sent again
-      handoverEmailSent: false,
-      handoverEmailSentAt: null,
-      handoverEmailSentTo: "",
+      // Reset manual handover email lock only when contract content is actually edited (preserve lock on status-only toggles)
+      ...(!isStatusOnlyUpdate
+        ? {
+            handoverEmailSent: false,
+            handoverEmailSentAt: null,
+            handoverEmailSentTo: "",
+            handoverEmailSentByRole: "",
+            handoverEmailSentBy: "",
+          }
+        : {}),
     };
 
     // Never allow client payload to forge or clear creator / handover actor metadata
@@ -877,6 +888,7 @@ export async function PATCH(
       });
     } catch (e) { console.error("Failed to log client link:", e); }
 
+    contract.handoverEmailSent = Boolean(contract.handoverEmailSent || contract.handoverEmailSentAt);
     return NextResponse.json(contract, { status: 200 });
   } catch (error: any) {
     console.error("Error patching contract:", error);

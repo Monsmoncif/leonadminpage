@@ -42,7 +42,12 @@ import {
   Loader2
 } from "lucide-react";
 import { ExecutiveCarIcon } from "@/components/icons/ExecutiveCarIcon";
-import { HandoverGmailButton, HandoverGmailSentUpdate } from "@/components/ui/HandoverGmailButton";
+import {
+  HandoverGmailButton,
+  HandoverGmailSentUpdate,
+  HANDOVER_EMAIL_BROADCAST_CHANNEL,
+  HANDOVER_EMAIL_STORAGE_KEY,
+} from "@/components/ui/HandoverGmailButton";
 import ExtendRentalModal from "@/components/modals/ExtendRentalModal";
 import { formatDateWords, formatDateTimeDMY, calculateRentalDays } from "@/lib/date-utils";
 
@@ -300,9 +305,54 @@ export default function ContractDetailsModal({
       handoverEmailSent: update.handoverEmailSent,
       ...(update.handoverEmailSentAt ? { handoverEmailSentAt: update.handoverEmailSentAt } : {}),
       ...(update.handoverEmailSentTo !== undefined ? { handoverEmailSentTo: update.handoverEmailSentTo } : {}),
+      ...(update.handoverEmailSentByRole ? { handoverEmailSentByRole: update.handoverEmailSentByRole } : {}),
+      ...(update.handoverEmailSentBy !== undefined ? { handoverEmailSentBy: update.handoverEmailSentBy } : {}),
     }));
     refreshContractData(update.contractId, true);
   };
+
+  useEffect(() => {
+    if (!isOpen || !contractData) return;
+    const currentId = String(contractData._id || contractData.id || "");
+    if (!currentId) return;
+
+    const applyUpdate = (payload: any) => {
+      if (!payload?.contractId || String(payload.contractId) !== currentId) return;
+      setContractData((prev: any) =>
+        prev
+          ? {
+              ...prev,
+              handoverEmailSent: Boolean(payload.handoverEmailSent),
+              ...(payload.handoverEmailSentAt ? { handoverEmailSentAt: payload.handoverEmailSentAt } : {}),
+              ...(payload.handoverEmailSentByRole ? { handoverEmailSentByRole: payload.handoverEmailSentByRole } : {}),
+              ...(payload.handoverEmailSentBy !== undefined ? { handoverEmailSentBy: payload.handoverEmailSentBy } : {}),
+            }
+          : prev
+      );
+    };
+
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === HANDOVER_EMAIL_STORAGE_KEY && ev.newValue) {
+        try {
+          applyUpdate(JSON.parse(ev.newValue));
+        } catch {}
+      }
+    };
+
+    let bc: BroadcastChannel | null = null;
+    try {
+      if ("BroadcastChannel" in window) {
+        bc = new BroadcastChannel(HANDOVER_EMAIL_BROADCAST_CHANNEL);
+        bc.onmessage = (ev) => applyUpdate(ev.data);
+      }
+    } catch {}
+
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      if (bc) bc.close();
+    };
+  }, [isOpen, contractData?._id, contractData?.id]);
 
   useEffect(() => {
     if (contract && isOpen) {

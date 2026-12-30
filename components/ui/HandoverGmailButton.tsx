@@ -5,13 +5,39 @@ import { Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { GmailIcon } from "@/components/icons/GmailIcon";
 import { useToast } from "@/components/providers/ToastProvider";
+import { invalidateClientCache } from "@/lib/client-cache";
 import { canShowHandoverGmailButton, HandoverGmailViewer } from "@/lib/handover-email";
+
+export const HANDOVER_EMAIL_BROADCAST_CHANNEL = "leon-handover-email";
+export const HANDOVER_EMAIL_STORAGE_KEY = "leon:handover-email-sync";
 
 export interface HandoverGmailSentUpdate {
   contractId: string;
   handoverEmailSent: boolean;
   handoverEmailSentAt?: string;
   handoverEmailSentTo?: string;
+  handoverEmailSentByRole?: string;
+  handoverEmailSentBy?: string;
+}
+
+function broadcastHandoverEmailSent(update: HandoverGmailSentUpdate) {
+  if (typeof window === "undefined") return;
+  invalidateClientCache("contracts");
+  const payload = { ...update, ts: Date.now() };
+  try {
+    if ("BroadcastChannel" in window) {
+      const ch = new BroadcastChannel(HANDOVER_EMAIL_BROADCAST_CHANNEL);
+      ch.postMessage(payload);
+      ch.close();
+    }
+  } catch {
+    // Non-fatal
+  }
+  try {
+    window.localStorage.setItem(HANDOVER_EMAIL_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Non-fatal
+  }
 }
 
 interface HandoverGmailButtonProps {
@@ -55,11 +81,15 @@ export function HandoverGmailButton({
   const targetId = String(contract?._id || contract?.id || "");
   if (!targetId) return null;
 
-  const isAlreadySent = Boolean(contract?.handoverEmailSent);
+  const isAlreadySent = Boolean(contract?.handoverEmailSent || contract?.handoverEmailSentAt);
   const resolvedIconSize = iconSize ?? (variant === "pill" ? 15 : 14);
+  const sentByDriverLabel =
+    !isDriver && contract?.handoverEmailSentByRole === "driver"
+      ? ` by Driver${contract?.handoverEmailSentBy ? ` (${contract.handoverEmailSentBy})` : ""}`
+      : "";
 
   const tooltip = isAlreadySent
-    ? `Handover PDF already sent${
+    ? `Handover PDF already sent${sentByDriverLabel}${
         !isDriver && contract?.handoverEmailSentTo ? ` to ${contract.handoverEmailSentTo}` : ""
       } — edit contract to re-enable (تم الإرسال مسبقاً — عدّل العقد لإعادة التفعيل)`
     : "Send Handover PDF via Gmail (إرسال إشعار التسليم وعقد PDF عبر Gmail)";
@@ -78,10 +108,15 @@ export function HandoverGmailButton({
 
       if (!res.ok) {
         if (res.status === 409 && resData?.alreadySent) {
-          onSent?.({
+          const alreadyUpdate: HandoverGmailSentUpdate = {
             contractId: targetId,
             handoverEmailSent: true,
-          });
+            handoverEmailSentAt: resData?.handoverEmailSentAt || new Date().toISOString(),
+            handoverEmailSentByRole: resData?.handoverEmailSentByRole || "",
+            handoverEmailSentBy: isDriver ? "" : resData?.handoverEmailSentBy || "",
+          };
+          broadcastHandoverEmailSent(alreadyUpdate);
+          onSent?.(alreadyUpdate);
         }
         throw new Error(resData?.error || "Failed to send handover PDF via Gmail");
       }
@@ -91,8 +126,11 @@ export function HandoverGmailButton({
         handoverEmailSent: true,
         handoverEmailSentAt: resData?.handoverEmailSentAt || new Date().toISOString(),
         handoverEmailSentTo: isDriver ? "" : resData?.handoverEmailSentTo || "",
+        handoverEmailSentByRole: resData?.handoverEmailSentByRole || (isDriver ? "driver" : "admin"),
+        handoverEmailSentBy: isDriver ? "" : resData?.handoverEmailSentBy || "",
       };
 
+      broadcastHandoverEmailSent(sentUpdate);
       onSent?.(sentUpdate);
       toast.success(
         !isDriver && resData?.emailSentTo
