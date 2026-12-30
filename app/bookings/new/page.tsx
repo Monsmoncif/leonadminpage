@@ -2523,22 +2523,12 @@ function NewRentalAdminPageContent() {
                 <MapPin size={13} className="text-emerald-600" /> 
                 {contractType === "Delivery" ? "Delivery Location (مكان التسليم)" : isDriver ? "Handover Location (مكان التسليم)" : "Pickup Location (مكان الاستلام)"}
               </label>
-              {contractType === "Delivery" ? (
-                <DeliveryLocationAutocomplete
-                  value={rentalData.pickupLocation}
-                  onChange={(val) => setRentalData({ ...rentalData, pickupLocation: val })}
-                  placeholder="Type Dubai/UAE hotel, airport, tower, or address..."
-                  enableAi={true}
-                />
-              ) : (
-                <input 
-                  type="text" 
-                  value={rentalData.pickupLocation} 
-                  onChange={e => setRentalData({...rentalData, pickupLocation: e.target.value})} 
-                  placeholder="e.g. Main Office"
-                  className="w-full p-2.5 rounded-xl border border-border bg-white text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none" 
-                />
-              )}
+              <DeliveryLocationAutocomplete
+                value={rentalData.pickupLocation}
+                onChange={(val) => setRentalData({ ...rentalData, pickupLocation: val })}
+                placeholder={contractType === "Delivery" ? "e.g. Client's address, Hotel, Airport..." : "e.g. Main Office, Hotel, Airport..."}
+                enableAi={true}
+              />
             </div>
 
             {isDriver ? (

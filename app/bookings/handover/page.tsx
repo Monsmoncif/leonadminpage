@@ -32,6 +32,7 @@ import {
 import { ExecutiveCarIcon } from "@/components/icons/ExecutiveCarIcon";
 import FuelLevelSelector from "@/components/ui/FuelLevelSelector";
 import PaymentMethodSelector from "@/components/ui/PaymentMethodSelector";
+import DeliveryLocationAutocomplete from "@/components/ui/DeliveryLocationAutocomplete";
 import VehicleInspectionPhotoCapture, { VEHICLE_ANGLES, EXTRA_PHOTO_PREFIX, getExtraPhotoKeys } from "@/components/ui/VehicleInspectionPhotoCapture";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
@@ -1010,11 +1011,11 @@ function ConfirmHandoverPageContent() {
 
             <div>
               <label className="text-xs font-semibold text-text-secondary block mb-1">Handover Location (مكان التسليم)</label>
-              <input
-                type="text"
+              <DeliveryLocationAutocomplete
                 value={rentalData.pickupLocation}
-                onChange={(e) => setRentalData({ ...rentalData, pickupLocation: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-border bg-white text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none"
+                onChange={(val) => setRentalData({ ...rentalData, pickupLocation: val })}
+                placeholder="e.g. Main Office, Hotel, Airport..."
+                enableAi={true}
               />
             </div>
 
@@ -1207,11 +1208,11 @@ function ConfirmHandoverPageContent() {
 
           <div>
             <label className="text-xs font-semibold text-text-secondary block mb-1">Handover Location</label>
-            <input
-              type="text"
+            <DeliveryLocationAutocomplete
               value={rentalData.pickupLocation}
-              onChange={(e) => setRentalData({ ...rentalData, pickupLocation: e.target.value })}
-              className="w-full p-2.5 rounded-xl border border-border bg-white text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none"
+              onChange={(val) => setRentalData({ ...rentalData, pickupLocation: val })}
+              placeholder="e.g. Main Office, Hotel, Airport..."
+              enableAi={true}
             />
           </div>
 

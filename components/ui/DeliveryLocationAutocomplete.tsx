@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { MapPin, Sparkles, Loader2, X, Building2, Plane, ShoppingBag, Home, Compass } from "lucide-react";
 import {
   DeliveryLocationSuggestion,
   matchCuratedUaeLocations,
-  UaePlaceCategory,
 } from "@/lib/uae-locations";
 
 interface DeliveryLocationAutocompleteProps {
@@ -16,25 +14,15 @@ interface DeliveryLocationAutocompleteProps {
   enableAi?: boolean;
 }
 
-const CATEGORY_STYLE: Record<UaePlaceCategory, { bg: string; icon: React.ElementType }> = {
-  Airport: { bg: "bg-blue-50 text-blue-700 border-blue-200", icon: Plane },
-  Hotel: { bg: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: Building2 },
-  Mall: { bg: "bg-blue-50 text-blue-700 border-blue-200", icon: ShoppingBag },
-  Residence: { bg: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: Home },
-  Area: { bg: "bg-gray-100 text-text-secondary border-border", icon: Compass },
-  Office: { bg: "bg-red-50 text-red-700 border-red-200", icon: MapPin },
-};
-
 export default function DeliveryLocationAutocomplete({
   value,
   onChange,
-  placeholder = "Type a Dubai/UAE hotel, tower, airport, or address...",
+  placeholder = "e.g. Dubai Airport, Hotel, Marina...",
   className = "",
   enableAi = true,
 }: DeliveryLocationAutocompleteProps) {
   const [open, setOpen] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState<DeliveryLocationSuggestion[]>([]);
-  const [aiLoading, setAiLoading] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(-1);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -85,7 +73,6 @@ export default function DeliveryLocationAutocomplete({
     const q = value.trim();
     if (q.length < 2) {
       setAiSuggestions([]);
-      setAiLoading(false);
       return;
     }
 
@@ -94,7 +81,6 @@ export default function DeliveryLocationAutocomplete({
       const controller = new AbortController();
       abortRef.current = controller;
 
-      setAiLoading(true);
       try {
         const res = await fetch(`/api/ai/suggest-locations?q=${encodeURIComponent(q)}`, {
           cache: "no-store",
@@ -108,10 +94,6 @@ export default function DeliveryLocationAutocomplete({
       } catch (err: any) {
         if (err?.name !== "AbortError") {
           setAiSuggestions([]);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setAiLoading(false);
         }
       }
     }, 280);
@@ -154,128 +136,66 @@ export default function DeliveryLocationAutocomplete({
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
-      <div className="relative">
-        <MapPin
-          size={15}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600 pointer-events-none"
-        />
-        <input
-          ref={inputRef}
-          type="text"
-          value={value}
-          onFocus={() => setOpen(true)}
-          onChange={(e) => {
-            onChange(e.target.value);
+      <input
+        ref={inputRef}
+        type="text"
+        value={value}
+        onFocus={() => setOpen(true)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+          setHighlightIndex(-1);
+        }}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        autoComplete="off"
+        className="w-full p-2.5 pr-8 rounded-xl border border-border bg-white text-sm text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none"
+      />
+
+      {value && (
+        <button
+          type="button"
+          onClick={() => {
+            onChange("");
+            setAiSuggestions([]);
             setOpen(true);
-            setHighlightIndex(-1);
+            inputRef.current?.focus();
           }}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          autoComplete="off"
-          className="w-full pl-9 pr-16 py-2.5 rounded-xl border border-border bg-white text-sm text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none transition-all"
-        />
+          aria-label="Clear location"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary text-sm leading-none px-1 cursor-pointer"
+        >
+          ×
+        </button>
+      )}
 
-        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-          {value && (
-            <button
-              type="button"
-              onClick={() => {
-                onChange("");
-                setAiSuggestions([]);
-                setOpen(true);
-                inputRef.current?.focus();
-              }}
-              className="p-1 text-text-muted hover:text-text-primary rounded-md cursor-pointer"
-              title="Clear location"
-            >
-              <X size={13} />
-            </button>
-          )}
-          {enableAi && (
-            <span
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
-                aiLoading
-                  ? "bg-blue-50 text-blue-700 border-blue-200"
-                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
-              }`}
-              title={aiLoading ? "AI finding real UAE places..." : "AI real UAE place suggestions active"}
-            >
-              {aiLoading ? <Loader2 size={10} className="animate-spin" /> : <Sparkles size={10} />}
-              <span>AI</span>
-            </span>
-          )}
-        </div>
-      </div>
-
-      {open && (
-        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 bg-white border border-border rounded-xl shadow-xl overflow-hidden">
-          <div className="px-3 py-1.5 bg-gray-50/90 border-b border-border/70 flex items-center justify-between text-[10px] font-semibold text-text-muted">
-            <span className="flex items-center gap-1">
-              <Sparkles size={11} className="text-blue-600" />
-              {value.trim().length >= 2
-                ? aiLoading
-                  ? "AI searching real UAE locations..."
-                  : "Real UAE / Dubai Delivery Places"
-                : "Popular Dubai Delivery Locations (start typing any hotel, tower, or address)"}
-            </span>
-            {aiLoading && <Loader2 size={11} className="animate-spin text-blue-600" />}
-          </div>
-
-          <div className="max-h-64 overflow-y-auto divide-y divide-border/40">
-            {displayedSuggestions.length === 0 ? (
-              <div className="px-3.5 py-4 text-xs text-text-muted text-center">
-                {aiLoading
-                  ? "Finding matching UAE places..."
-                  : "No matching suggestions — you can keep your custom address."}
-              </div>
-            ) : (
-              displayedSuggestions.map((item, idx) => {
-                const cat = CATEGORY_STYLE[item.category] || CATEGORY_STYLE.Area;
-                const CatIcon = cat.icon;
-                const isActive = idx === highlightIndex;
-                return (
-                  <button
-                    key={`${item.name}-${idx}`}
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      handleSelect(item);
-                    }}
-                    onMouseEnter={() => setHighlightIndex(idx)}
-                    className={`w-full px-3 py-2.5 text-left flex items-start justify-between gap-2.5 transition-colors cursor-pointer ${
-                      isActive ? "bg-blue-50/75" : "hover:bg-gray-50"
-                    }`}
-                  >
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <span
-                        className={`mt-0.5 w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${cat.bg}`}
-                      >
-                        <CatIcon size={13} />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-semibold text-text-primary truncate flex items-center gap-1.5">
-                          <span className="truncate">{item.name}</span>
-                          {item.source === "ai" && (
-                            <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-bold shrink-0">
-                              AI
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-text-muted truncate mt-0.5">
-                          {item.area}
-                        </div>
-                      </div>
-                    </div>
-                    <span
-                      className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold shrink-0 mt-0.5 ${cat.bg}`}
-                    >
-                      {item.category}
-                    </span>
-                  </button>
-                );
-              })
-            )}
-          </div>
+      {open && displayedSuggestions.length > 0 && (
+        <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 bg-white border border-border rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-border/40">
+          {displayedSuggestions.map((item, idx) => {
+            const isActive = idx === highlightIndex;
+            return (
+              <button
+                key={`${item.name}-${idx}`}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  handleSelect(item);
+                }}
+                onMouseEnter={() => setHighlightIndex(idx)}
+                className={`w-full px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                  isActive ? "bg-gray-100" : "hover:bg-gray-50"
+                }`}
+              >
+                <div className="text-sm font-medium text-text-primary truncate">
+                  {item.name}
+                </div>
+                {item.area && (
+                  <div className="text-xs text-text-muted truncate mt-0.5">
+                    {item.area}
+                  </div>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
