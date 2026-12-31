@@ -42,7 +42,7 @@ function broadcastHandoverEmailSent(update: HandoverGmailSentUpdate) {
 
 interface HandoverGmailButtonProps {
   contract: any;
-  variant?: "icon" | "pill";
+  variant?: "icon" | "pill" | "menu";
   isDriver?: boolean;
   viewer?: HandoverGmailViewer;
   onSent?: (update: HandoverGmailSentUpdate) => void;
@@ -145,6 +145,34 @@ export function HandoverGmailButton({
       setIsSending(false);
     }
   };
+
+  if (variant === "menu") {
+    return (
+      <button
+        type="button"
+        disabled={isAlreadySent || isSending}
+        aria-disabled={isAlreadySent || isSending}
+        onClick={handleClick}
+        title={tooltip}
+        className={`w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2.5 transition-colors ${
+          isAlreadySent
+            ? "text-text-muted opacity-55 cursor-not-allowed bg-gray-50/50"
+            : isSending
+            ? "text-text-primary opacity-75 cursor-wait"
+            : "text-text-primary hover:bg-gray-50 cursor-pointer"
+        } ${className}`}
+      >
+        {isSending ? (
+          <Loader2 size={resolvedIconSize} className="animate-spin text-brand shrink-0" />
+        ) : (
+          <GmailIcon size={resolvedIconSize} className={`shrink-0 ${isAlreadySent ? "grayscale opacity-60" : ""}`} />
+        )}
+        <span className="truncate">
+          {isAlreadySent ? "Gmail Sent" : isSending ? "Sending Gmail..." : "Send Handover Gmail"}
+        </span>
+      </button>
+    );
+  }
 
   if (variant === "pill") {
     return (
