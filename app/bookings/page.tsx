@@ -27,7 +27,6 @@ import {
   Camera,
   ShieldAlert,
   Link2,
-  MoreVertical,
 } from "lucide-react";
 import StatCard from "@/components/ui/StatCard";
 import TablePagination from "@/components/ui/TablePagination";
@@ -149,40 +148,6 @@ export default function ContractsPage() {
   const [deliveringContractId, setDeliveringContractId] = useState<string | null>(null);
   const [dispatchingContractId, setDispatchingContractId] = useState<string | null>(null);
   const [signingLinkContractId, setSigningLinkContractId] = useState<string | null>(null);
-  const [openActionMenu, setOpenActionMenu] = useState<{
-    contractId: string;
-    top: number;
-    right: number;
-    openUp: boolean;
-  } | null>(null);
-  const actionMenuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!openActionMenu) return;
-    const handleOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (actionMenuRef.current?.contains(target)) return;
-      if (target?.closest?.('[data-action-menu-trigger="true"]')) return;
-      setOpenActionMenu(null);
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenActionMenu(null);
-    };
-    const handleScrollOrResize = (e: Event) => {
-      if (e.type === "scroll" && actionMenuRef.current?.contains(e.target as Node)) return;
-      setOpenActionMenu(null);
-    };
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleKey);
-    window.addEventListener("resize", handleScrollOrResize);
-    window.addEventListener("scroll", handleScrollOrResize, true);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleKey);
-      window.removeEventListener("resize", handleScrollOrResize);
-      window.removeEventListener("scroll", handleScrollOrResize, true);
-    };
-  }, [openActionMenu]);
 
   const handleCopyRemoteSignLink = async (contract: any) => {
     setSigningLinkContractId(contract._id);
@@ -1001,38 +966,187 @@ export default function ContractsPage() {
                               })()}
                             </td>
 
-                            {/* Actions Column (3-dots menu button) */}
+                            {/* Actions Column (Matches Clients Page) */}
                             <td className="py-2 sm:py-2.5 px-2 sm:px-4">
-                              <div className="flex items-center justify-end">
-                                <button
+                              <div className="flex items-center justify-end gap-1 sm:gap-1.5 transition-opacity">
+                                {(!isPersonalizedContract(contract) && contract.deliveryStatus !== "Delivered" && contract.status !== "Completed" && contract.status !== "Cancelled") && (() => {
+                                  const isShop = isShopContract(contract);
+                                  const dubaiTodayISO = getBusinessTodayISO();
+                                  const rawStart = contract.rawStartDate || contract.startDate;
+                                  const contractStartISO = formatDateToInput(rawStart);
+                                  const isFuture = Boolean(contractStartISO && contractStartISO > dubaiTodayISO);
+                                  const formattedStart = formatDateWords(rawStart);
+
+                                  // 1. Shop Contract: Handover in showroom
+                                  if (isShop) {
+                                    return (
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleOpenHandoverPage(contract);
+                                        }}
+                                        onMouseEnter={() => {
+                                          try {
+                                            router.prefetch(`/bookings/handover?contractId=${contract._id}`);
+                                          } catch {}
+                                        }}
+                                        title={
+                                          isFuture
+                                            ? `Scheduled for ${formattedStart} — Showroom Handover can be activated on start date`
+                                            : "Confirm Showroom Vehicle Handover & Activate Contract (تأكيد تسليم السيارة في المعرض وتوليد العقد)"
+                                        }
+                                        className={`px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-semibold flex items-center gap-1 transition-all shadow-xs cursor-pointer ${
+                                          isFuture
+                                            ? "bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-300"
+                                            : "bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95"
+                                        }`}
+                                      >
+                                        <CheckCircle2 size={11} className={isFuture ? "text-blue-600" : "text-white"} />
+                                        <span className="hidden sm:inline">
+                                          {isFuture ? `Starts ${formattedStart}` : "Hand Over"}
+                                        </span>
+                                      </button>
+                                    );
+                                  }
+
+                                  // 2. Driver Delivery Contract: Dispatch to driver
+                                  const isAlreadyDispatched = Boolean(contract.isDispatched || contract.contractNumber);
+
+                                  if (!isAlreadyDispatched) {
+                                    return (
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleDispatchContract(contract);
+                                        }}
+                                        disabled={dispatchingContractId === contract._id}
+                                        title="Confirm & Dispatch to Driver (إرسال الطلب للسائق)"
+                                        className="px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer bg-brand hover:bg-brand-dark text-white active:scale-95"
+                                      >
+                                        {dispatchingContractId === contract._id ? (
+                                          <Loader2 size={10} className="animate-spin" />
+                                        ) : (
+                                          <Send size={10} />
+                                        )}
+                                        <span className="hidden sm:inline">Dispatch</span>
+                                      </button>
+                                    );
+                                  } else {
+                                    return (
+                                      <span 
+                                        className="px-1.5 py-0.5 rounded-md text-[9.5px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1"
+                                        title="Dispatched to Driver — Waiting for driver delivery handover"
+                                      >
+                                        <CheckCircle2 size={10} className="text-emerald-600 shrink-0" />
+                                        <span className="hidden sm:inline">Dispatched</span>
+                                      </span>
+                                    );
+                                  }
+                                })()}
+
+                                {/* Remote Sign & Pay Link button for Draft / Pending contracts */}
+                                {!isPersonalizedContract(contract) &&
+                                  contract.status !== "Completed" &&
+                                  contract.status !== "Cancelled" &&
+                                  contract.deliveryStatus !== "Delivered" && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        void handleCopyRemoteSignLink(contract);
+                                      }}
+                                      disabled={signingLinkContractId === contract._id}
+                                      title={
+                                        contract.remoteSignedAt
+                                          ? "Remotely Signed — Click to copy Remote Sign & Pay Link"
+                                          : "Copy Remote Sign & Pay Link for Customer (نسخ رابط التوقيع والدفع عن بُعد)"
+                                      }
+                                      className={`p-1 sm:p-1.5 rounded-md sm:rounded-lg border transition-colors cursor-pointer ${
+                                        contract.remoteSignedAt
+                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                          : "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                                      }`}
+                                    >
+                                      {signingLinkContractId === contract._id ? (
+                                        <Loader2 size={12} className="animate-spin" />
+                                      ) : (
+                                        <Link2 size={12} />
+                                      )}
+                                    </button>
+                                  )}
+
+                                <button 
                                   type="button"
-                                  data-action-menu-trigger="true"
-                                  aria-label="Open contract actions"
-                                  aria-expanded={openActionMenu?.contractId === String(contract._id)}
+                                  className="p-1 sm:p-1.5 text-text-muted hover:text-brand hover:bg-brand/10 rounded-md sm:rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center" 
+                                  title="View Contract Details & Documentation (عرض تفاصيل العقد وتوثيق الأضرار والدفع)" 
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    const id = String(contract._id);
-                                    if (openActionMenu?.contractId === id) {
-                                      setOpenActionMenu(null);
-                                      return;
-                                    }
-                                    const rect = e.currentTarget.getBoundingClientRect();
-                                    const openUp = window.innerHeight - rect.bottom < 320 && rect.top > 240;
-                                    setOpenActionMenu({
-                                      contractId: id,
-                                      top: openUp ? rect.top - 6 : rect.bottom + 6,
-                                      right: Math.max(12, window.innerWidth - rect.right),
-                                      openUp,
-                                    });
+                                    setSelectedContractForDetails(contract);
                                   }}
-                                  className={`p-1.5 sm:p-2 rounded-lg border transition-colors cursor-pointer inline-flex items-center justify-center ${
-                                    openActionMenu?.contractId === String(contract._id)
-                                      ? "bg-brand/10 border-brand/30 text-brand"
-                                      : "bg-white border-border/80 text-text-secondary hover:bg-gray-100 hover:text-text-primary"
-                                  }`}
-                                  title="Actions"
                                 >
-                                  <MoreVertical size={15} />
+                                  <Eye size={14} />
+                                </button>
+
+                                <Link 
+                                  href={`/bookings/edit?contractId=${contract._id}`}
+                                  prefetch={false}
+                                  className="p-1 sm:p-1.5 text-text-muted hover:text-brand hover:bg-brand/10 rounded-md sm:rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center" 
+                                  title="Edit Contract" 
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <Edit size={14} />
+                                </Link>
+                                {contract.status === "Active" && (contract.deliveryStatus === "Delivered" || isPersonalizedContract(contract)) && (
+                                  <Link 
+                                    href={`/bookings/return?contractId=${contract._id}`}
+                                    prefetch={false}
+                                    className="p-1 sm:p-1.5 text-text-muted hover:text-brand hover:bg-brand/10 rounded-md sm:rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center" 
+                                    title="Return Vehicle (إرجاع السيارة)" 
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <ArrowLeftRight size={14} />
+                                  </Link>
+                                )}
+                                {Boolean(contract.deliveryStatus === "Delivered" || contract.status === "Completed") && (
+                                  <>
+                                    <button 
+                                      className="p-1 sm:p-1.5 text-text-muted hover:text-brand hover:bg-brand/10 rounded-md sm:rounded-lg transition-colors cursor-pointer" 
+                                      title="Print Contract PDF" 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        window.open(`/bookings/${contract._id}/print`, '_blank');
+                                      }}
+                                    >
+                                      <Download size={14} />
+                                    </button>
+                                    <Link
+                                      href={`/bookings/${contract._id}/tolls`}
+                                      prefetch={false}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="p-1 sm:p-1.5 text-text-muted hover:text-blue-600 hover:bg-blue-50 rounded-md sm:rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
+                                      title="Contract Tolls & Traffic Fines Statement"
+                                    >
+                                      <ShieldAlert size={14} />
+                                    </Link>
+                                  </>
+                                )}
+                                <HandoverGmailButton
+                                  contract={contract}
+                                  variant="icon"
+                                  isDriver={false}
+                                  onSent={handleBookingEmailSent}
+                                />
+                                <div className="w-px h-3.5 sm:h-4 bg-border mx-0.5" />
+                                <button 
+                                  className="p-1 sm:p-1.5 text-text-muted hover:text-red-600 hover:bg-red-50 rounded-md sm:rounded-lg transition-colors cursor-pointer" 
+                                  title="Delete Contract" 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setContractToDelete(contract);
+                                    setIsDeleteDialogOpen(true);
+                                  }}
+                                >
+                                  <Trash2 size={14} />
                                 </button>
                               </div>
                             </td>
@@ -1060,203 +1174,6 @@ export default function ContractsPage() {
           </div>
         </div>
       )}
-
-      {/* Floating Row Actions Popover Box */}
-      {openActionMenu && (() => {
-        const activeContract = contracts.find((c: any) => String(c._id) === openActionMenu.contractId);
-        if (!activeContract) return null;
-
-        const isPendingWorkflow =
-          !isPersonalizedContract(activeContract) &&
-          activeContract.deliveryStatus !== "Delivered" &&
-          activeContract.status !== "Completed" &&
-          activeContract.status !== "Cancelled";
-        const isShop = isShopContract(activeContract);
-        const dubaiTodayISO = getBusinessTodayISO();
-        const rawStart = activeContract.rawStartDate || activeContract.startDate;
-        const contractStartISO = formatDateToInput(rawStart);
-        const isFuture = Boolean(contractStartISO && contractStartISO > dubaiTodayISO);
-        const formattedStart = formatDateWords(rawStart);
-        const isAlreadyDispatched = Boolean(activeContract.isDispatched || activeContract.contractNumber);
-        const canReturn =
-          activeContract.status === "Active" &&
-          (activeContract.deliveryStatus === "Delivered" || isPersonalizedContract(activeContract));
-        const isDeliveredOrCompleted = Boolean(
-          activeContract.deliveryStatus === "Delivered" || activeContract.status === "Completed"
-        );
-
-        return (
-          <div
-            ref={actionMenuRef}
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              top: openActionMenu.top,
-              right: openActionMenu.right,
-              transform: openActionMenu.openUp ? "translateY(-100%)" : undefined,
-            }}
-            className="fixed z-[90] w-56 max-w-[calc(100vw-24px)] bg-white rounded-xl border border-border shadow-xl py-1.5 overflow-hidden"
-          >
-            {/* Primary Workflow Action */}
-            {isPendingWorkflow && isShop && (
-              <button
-                type="button"
-                onClick={() => {
-                  setOpenActionMenu(null);
-                  handleOpenHandoverPage(activeContract);
-                }}
-                onMouseEnter={() => {
-                  try {
-                    router.prefetch(`/bookings/handover?contractId=${activeContract._id}`);
-                  } catch {}
-                }}
-                className={`w-full px-3 py-2 text-left text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                  isFuture
-                    ? "text-blue-700 hover:bg-blue-50"
-                    : "text-emerald-700 hover:bg-emerald-50"
-                }`}
-              >
-                <CheckCircle2 size={15} className={isFuture ? "text-blue-600 shrink-0" : "text-emerald-600 shrink-0"} />
-                <span className="truncate">{isFuture ? `Hand Over (Starts ${formattedStart})` : "Hand Over Vehicle"}</span>
-              </button>
-            )}
-
-            {isPendingWorkflow && !isShop && !isAlreadyDispatched && (
-              <button
-                type="button"
-                disabled={dispatchingContractId === activeContract._id}
-                onClick={() => {
-                  setOpenActionMenu(null);
-                  void handleDispatchContract(activeContract);
-                }}
-                className="w-full px-3 py-2 text-left text-xs font-semibold text-brand hover:bg-red-50/70 flex items-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {dispatchingContractId === activeContract._id ? (
-                  <Loader2 size={15} className="animate-spin shrink-0" />
-                ) : (
-                  <Send size={15} className="shrink-0" />
-                )}
-                <span>Dispatch to Driver</span>
-              </button>
-            )}
-
-            {isPendingWorkflow && !isShop && isAlreadyDispatched && (
-              <div className="px-3 py-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50/60 flex items-center gap-2 border-b border-border/50 mb-1">
-                <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                <span>Dispatched to Driver</span>
-              </div>
-            )}
-
-            {canReturn && (
-              <Link
-                href={`/bookings/return?contractId=${activeContract._id}`}
-                prefetch={false}
-                onClick={() => setOpenActionMenu(null)}
-                className="w-full px-3 py-2 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
-              >
-                <ArrowLeftRight size={15} className="text-emerald-600 shrink-0" />
-                <span>Return Vehicle</span>
-              </Link>
-            )}
-
-            {/* Core Contract Actions */}
-            <button
-              type="button"
-              onClick={() => {
-                setOpenActionMenu(null);
-                setSelectedContractForDetails(activeContract);
-              }}
-              className="w-full px-3 py-2 text-left text-xs font-medium text-text-primary hover:bg-gray-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-            >
-              <Eye size={15} className="text-text-muted shrink-0" />
-              <span>View Details</span>
-            </button>
-
-            <Link
-              href={`/bookings/edit?contractId=${activeContract._id}`}
-              prefetch={false}
-              onClick={() => setOpenActionMenu(null)}
-              className="w-full px-3 py-2 text-left text-xs font-medium text-text-primary hover:bg-gray-50 flex items-center gap-2.5 transition-colors"
-            >
-              <Edit size={15} className="text-text-muted shrink-0" />
-              <span>Edit Contract</span>
-            </Link>
-
-            {isPendingWorkflow && (
-              <button
-                type="button"
-                disabled={signingLinkContractId === activeContract._id}
-                onClick={() => {
-                  setOpenActionMenu(null);
-                  void handleCopyRemoteSignLink(activeContract);
-                }}
-                className={`w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50 ${
-                  activeContract.remoteSignedAt
-                    ? "text-emerald-700 hover:bg-emerald-50"
-                    : "text-blue-700 hover:bg-blue-50"
-                }`}
-              >
-                {signingLinkContractId === activeContract._id ? (
-                  <Loader2 size={15} className="animate-spin shrink-0" />
-                ) : (
-                  <Link2 size={15} className="shrink-0" />
-                )}
-                <span>{activeContract.remoteSignedAt ? "Copy Signed Link" : "Copy Remote Sign Link"}</span>
-              </button>
-            )}
-
-            {isDeliveredOrCompleted && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpenActionMenu(null);
-                    window.open(`/bookings/${activeContract._id}/print`, "_blank");
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs font-medium text-text-primary hover:bg-gray-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <Download size={15} className="text-text-muted shrink-0" />
-                  <span>Print Contract PDF</span>
-                </button>
-                <Link
-                  href={`/bookings/${activeContract._id}/tolls`}
-                  prefetch={false}
-                  onClick={() => setOpenActionMenu(null)}
-                  className="w-full px-3 py-2 text-left text-xs font-medium text-blue-700 hover:bg-blue-50 flex items-center gap-2.5 transition-colors"
-                >
-                  <ShieldAlert size={15} className="text-blue-600 shrink-0" />
-                  <span>Tolls &amp; Fines</span>
-                </Link>
-              </>
-            )}
-
-            <HandoverGmailButton
-              contract={activeContract}
-              variant="menu"
-              isDriver={false}
-              iconSize={15}
-              onSent={(update) => {
-                handleBookingEmailSent(update);
-                setOpenActionMenu(null);
-              }}
-            />
-
-            <div className="my-1 border-t border-border/70" />
-
-            <button
-              type="button"
-              onClick={() => {
-                setOpenActionMenu(null);
-                setContractToDelete(activeContract);
-                setIsDeleteDialogOpen(true);
-              }}
-              className="w-full px-3 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-            >
-              <Trash2 size={15} className="shrink-0" />
-              <span>Delete Contract</span>
-            </button>
-          </div>
-        );
-      })()}
 
       {/* Delete Confirmation Modal (Matches Clients Page UI/UX) */}
       {isDeleteDialogOpen && contractToDelete && (
